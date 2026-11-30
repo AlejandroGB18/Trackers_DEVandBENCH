@@ -120,3 +120,31 @@ Lectura:
 posible que sea igual o mejor que A4 con un cambio menos. Por eso se corre una ablación complementaria, solo en ajuste
 (A6 = H1+H2+H4, A7 = H1+H4, A8 = H4), con la regla de elección fijada antes en
 [`DECISIONS.md`, D36.1](../benchmark/DECISIONS.md). Guía: [`guia-laboratorio-v2b.md`](guia-laboratorio-v2b.md).
+
+## 7. Ablación complementaria sin H3 y elección de la v2 (D36.1)
+
+Corrida en el laboratorio el 2026-11-30 (`runs/diag_v2b`), solo en ajuste. El control pasó: la A4 repetida salió
+idéntica byte a byte a la de `runs/diag_v2` (30/30). En la Mac, la re-evaluación dio la misma tabla. Tabla completa:
+[`diagnostico-propio-kf/ablacion.csv`](diagnostico-propio-kf/ablacion.csv).
+
+| Variante | Cambios | HOTA | AssA | IDF1 | IDSW | ΔAssA vs A4 [IC 95 %] | ΔHOTA vs BoT-SORT [IC 95 %] |
+|---|---|---|---|---|---|---|---|
+| `propio_v1` | — | 58.2 | 63.7 | 74.3 | 2 954 | | −2.9 [−4.1, −1.5] |
+| **`propio_A4_tentativos`** | H1+H2+H3+H4 | **60.7** | **68.0** | **79.1** | **477** | — | **−0.4 [−1.0, +0.3]** |
+| `propio_A6_sin_fusion` | H1+H2+H4 | 60.2 | 67.1 | 78.4 | 1 016 | −0.9 [−1.5, −0.2] | −0.8 [−1.7, +0.3] |
+| `propio_A7_clase_tentativos` | H1+H4 | 60.1 | 66.9 | 78.2 | 1 039 | −1.0 [−1.8, −0.2] | −1.0 [−1.9, +0.2] |
+| `propio_A8_solo_tentativos` | H4 (informativa) | 59.5 | 65.9 | 77.0 | 1 772 | −2.1 [−3.7, −1.0] | −1.6 [−2.6, −0.6] |
+
+Lectura:
+
+- **H4 es la base de la mejora.** Con H4 sola (A8), el HOTA ya sube 1.3 puntos y los IDSW bajan 40 %. Agregarle H1
+  (A7) suma otros 0.6 de HOTA y deja los IDSW en 1 039.
+- **H3 depende de H4.** Sin tentativos aparte, fusionar la confianza empeora (A3: −1.8 HOTA). Con tentativos aparte,
+  ayuda: A4 contra A6 da +0.9 de AssA, con IC que excluye 0, y reduce los IDSW de 1 016 a 477. La explicación
+  probable: en la v1, `fuse_score` les daba ventaja a los tentativos de detección fuerte frente a tracks establecidos;
+  cuando los tentativos van aparte, solo desempata entre tracks confirmados.
+- H2 casi no aporta (A6 contra A7: +0.15 de AssA).
+
+**Regla D36.1:** el mejor AssA es el de A4. A6 y A7 tienen menos cambios, pero su AssA es significativamente menor
+(los IC excluyen 0), así que no son válidos. **Se elige `propio_A4_tentativos`.** Se congela en
+[`DECISIONS.md`, D37](../benchmark/DECISIONS.md).
