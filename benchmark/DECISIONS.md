@@ -295,6 +295,15 @@ salió de un diagnóstico motivado por test. Manifiesto: `benchmark/v2.yaml`.
 | D39.6 | **Configuración secundaria (D38.8):** el mismo manifiesto con `--detector yolo8x_1024`, en el run `v2_det1024`. Las detecciones de test a 1024 se generan en esta visita. Para cada tracker se compara contra la oficial con bootstrap pareado (HOTA, DetA, AssA, IDF1), solo como análisis de sensibilidad: no cambia el ranking ni las conclusiones oficiales |
 | D39.7 | Después de la v2 **no se vuelve a evaluar nada en el test de UAVDT**. Cualquier cambio posterior necesita otro conjunto de test (por ejemplo VisDrone-MOT) |
 
+### D39.8 · Resultado de la v2 — 2026-11-30
+
+Corrida con `main` en `9ed8386`. **D39.3 pasó:** tracks idénticos a la v1.1 en los 6 que debían serlo (20/20), solo
+cambió `propio_kf` y no hay frames marcados como paralaje. `propio_kf`: HOTA 40.7 → 42.4 (+1.6 [+0.7, +2.8] contra
+`propio_kf_v1_1`), AssA +4.0 e IDSW 1 665 → 506. Empata con BoT-SORT, UCMC y ByteTrack. BoT-SORT sigue ganándole a
+ByteTrack. P2: el filtro apagado sube el recall entre 0.5 y 1.0 puntos, y los cuatro siguen empatados.
+Secundaria a 1024: +4.4 a +5.2 de HOTA para todos (IC que excluye 0). Sube en las tomas altas y baja en las oblicuas
+bajas. Detalle: [`docs/resultados-v2.md`](../docs/resultados-v2.md). El test de UAVDT queda cerrado (D39.7).
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
