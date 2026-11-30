@@ -1,5 +1,9 @@
 # Resultados del benchmark v1.1 · la asociación ignora la clase
 
+> **Hay una v2 ([`resultados-v2.md`](resultados-v2.md)), optimista porque usa test por tercera vez.** Con
+> `propio_kf` corregido, los cuatro trackers empatan, y el detector a 1024 suma unos 5 puntos de HOTA a todos. Los
+> números limpios siguen siendo los de esta v1.1.
+
 La v1.1 es la segunda y última corrida de test sobre UAVDT-MOT. Se hizo el 2026-11-27 en el laboratorio, con `main`
 en `eecd6d0` (PR #12). Corrige un único error de implementación: D7 decía que la clase no debía influir, pero solo se
 aplicó en la evaluación, y `propio_kf` seguía usando la clase para asociar. Se declara como desviación del protocolo
