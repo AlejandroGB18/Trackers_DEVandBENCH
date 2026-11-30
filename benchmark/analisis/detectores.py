@@ -9,7 +9,7 @@ Luego aplica la regla D38.2: el de mayor DetA es el "mejor"; de los que no son s
 (IC 95 % pareado por secuencia de ΔDetA incluye 0), gana el más rápido (mediana de ms/frame en ajuste).
 
 Uso (desde benchmark/, con BENCH_DATOS):
-    python analisis/detectores.py                                  # los 6 candidatos
+    python analisis/detectores.py                                  # los 4 candidatos
     python analisis/detectores.py --detectores yolo8n --seq M0101  # prueba en la Mac
 Salida: runs/diag_detector/{detectores.csv, <detector>/det_curva.csv, det_deta.csv, propuesta.json}
 """
@@ -29,7 +29,7 @@ from estadistica import bootstrap_pareado                                      #
 from evaluar import _xyxy, frac_dentro, iou                                    # noqa: E402
 from gt import frames_anotados                                                 # noqa: E402
 
-CANDIDATOS = ["yolo8x_640", "yolo8x_1024", "yolo11x_640", "yolo11x_1024", "rtdetr_640", "rtdetr_1024"]
+CANDIDATOS = ["yolo8x_640", "yolo8x_1024", "yolo11x_640", "yolo11x_1024"]          # D38.7: sin RT-DETR
 CONTROL = "yolo8x_640"                       # el de la v1: debe reproducir D32.1 (conf_high 0.20, DetA 54.0)
 TAMANOS = [(0, 16, "<16"), (16, 32, "16-32"), (32, 64, "32-64"), (64, 1e9, ">=64")]   # sqrt(área) del GT, px
 

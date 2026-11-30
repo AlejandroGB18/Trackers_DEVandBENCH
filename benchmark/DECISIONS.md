@@ -256,6 +256,14 @@ mismo detector con otra implementación y se cargan con su propio código; renom
 | D38.6d | **Sin fuga:** ningún conjunto de entrenamiento puede contener frames de UAVDT. Si alguno los tiene, ese modelo queda fuera |
 | D38.6e | **ms/frame:** RT-DETRv2 se mide con otro código de lectura y preprocesado (PIL contra cv2/Ultralytics), en la misma GPU. El desempate por velocidad entre familias es aproximado y así se reporta |
 
+### D38.7 · Enmienda: RT-DETR fuera — 2026-11-30, antes de detectar
+
+Cargar RT-DETRv2 en el laboratorio dio problemas, y se decidió no seguir. **Candidatos finales: yolo8x y yolo11x, a
+imgsz 640 y 1024 (4).** La regla de elección (D38.2), el control (D38.3) y las comprobaciones de datos y de fuga
+(D38.6c y D38.6d) siguen igual. D38.6a, D38.6b y D38.6e quedan sin efecto. `detectar_rtdetrv2.py` se conserva, fuera de
+uso, para trabajo futuro. Consecuencia: la comparación ya no incluye una arquitectura distinta de YOLO. Se reporta como
+limitación.
+
 **Pendiente después de elegir** (otra decisión, antes de correr test): con el detector elegido, usar sus umbrales
 calibrados, volver a correr el barrido de cámara de UCMC en ajuste (D32.4 depende del detector) y decidir si los tramos
 de ego (D32.3) se recalculan o se mantienen.
