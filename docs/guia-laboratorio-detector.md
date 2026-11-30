@@ -64,17 +64,21 @@ EOF
 grep -rn "img_folder\|ann_file\|num_classes\|remap" $RTREPO/configs/dataset/custom_coco.yml
 ```
 
-Con esas salidas, para cada dataset (el de P8, el de P11 y el COCO del RT-DETRv2, que está en `$RTREPO/Dataset/`
-salvo que `custom_coco.yml` diga otra cosa):
-- Cuenta las imágenes de train y de val, y saca el sha256 de la lista ordenada de nombres de archivo:
-  `ls <carpeta> | sort | sha256sum`.
-- Del COCO del RT-DETRv2, imprime `categories` del json de train, con id y nombre.
-- En los tres, busca nombres que parezcan de UAVDT: `ls -R <carpeta> | grep -E "M[0-9]{4}" | head`.
+Con esas rutas (los dos `dataset.yaml` y los `ann_file` de train y val de `custom_coco.yml`, relativos a `$RTREPO`):
+
+```bash
+python analisis/comparar_datasets.py \
+    --fuente yolo8x=/ruta/del/data/de/P8/dataset.yaml \
+    --fuente yolo11x=/ruta/del/data/de/P11/dataset.yaml \
+    --fuente rtdetr=train:$RTREPO/<ann_file de train>,val:$RTREPO/<ann_file de val>
+# fuga: nombres de imagen con pinta de UAVDT (Mxxxx) en cualquiera de los tres
+grep -rlE "M[0-9]{4}" <carpetas de imágenes y jsons de los tres> | head
+```
 
 **✔ Esperado:**
-- Mismas cuentas y mismos sha256 en los tres; si el COCO renombra archivos, al menos las mismas cuentas.
-- `categories` del RT-DETRv2: ids 0–4 = car, truck, van, bus, freight car, en ese orden.
-- Ningún nombre de UAVDT.
+- `[datasets] TODO OK: mismas imágenes` (train y val iguales en los tres).
+- Clases del RT-DETRv2, ordenadas por id: `car, truck, van, bus, freight car`.
+- `grep` no encuentra nada de UAVDT.
 
 **✘ Si algo no coincide o no se puede confirmar:** detente y muéstrale la salida a la persona. Ella decide (D38.6c).
 No sigas por tu cuenta.
@@ -153,6 +157,15 @@ grep -B12 "^Vehículos del GT" logs/22_detector.log
 - Una tabla de 6 filas y la línea `[D38.2] ELEGIDO para la v2: …`.
 
 **✘ Si el control dice `NO reproduce D32`:** no elijas nada. Pásame la salida completa del paso 6.
+
+Comprobación del orden de clases del RT-DETRv2 contra el YOLO (informativa, no decide: DetA ignora la clase, D7):
+
+```bash
+python analisis/comparar_clases.py $BENCH_DATOS/detecciones/yolo8x_640 $BENCH_DATOS/detecciones/rtdetr_640 --seq M0101 M0401 M1002
+```
+
+**✔ Esperado:** `[clases] OK: mismo orden de clases`. Si dice `NO coincide`, sigue igual pero avísame: hay que corregir
+`--nombres` antes de usar el RT-DETRv2 en la v2.
 
 ## 7. Empaquetar y traer a la Mac
 
