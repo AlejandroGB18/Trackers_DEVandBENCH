@@ -3,6 +3,8 @@
 La v2 es la tercera y **última** corrida sobre el test de UAVDT. Se hizo el 2026-11-30 en el laboratorio, con `main` en
 `9ed8386` (PR #18). Sus reglas se fijaron antes de correrla ([`DECISIONS.md`, D39](../benchmark/DECISIONS.md)).
 
+Informe integrado de v1, v1.1 y v2, con las métricas explicadas y figuras: [`informe-benchmark.md`](informe-benchmark.md).
+
 **Lectura obligada: es una medición optimista.** El test se usa por tercera vez, y la configuración de `propio_kf`
 salió de un diagnóstico motivado por test (D38.5). Los números limpios siguen siendo los de la
 [v1.1](resultados-v1_1.md). La v2 dice cuánto pueden mejorar las correcciones, no cuánto mejoran en datos nuevos.
