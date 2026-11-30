@@ -19,7 +19,8 @@ Figuras: `python benchmark/analisis/figuras_informe.py`, a partir de los CSV ver
 3. **El detector pesa mucho más que el tracker.** Pasar el mismo detector de 640 a 1024 sube unos 5 puntos de HOTA a
    todos; entre trackers, las diferencias son de ≤ 1 punto.
 4. **P1 (ego-movimiento):** todos pierden 15 puntos de AssA cuando el dron se mueve mucho, y ninguno resiste de forma
-   robusta mejor que los demás.
+   robusta mejor que los demás. La caída parece venir más del detector y del tipo de escena que del tracker
+   (sección 4.6).
 5. **P2 (¿qué se mueve de verdad?):** el tracker no cambia el resultado. Los cuatro dan F1 ≈ 83–84.
 
 > **Ojo con la v2:** usa el test por tercera vez, y la corrección de `propio_kf` salió de un diagnóstico motivado por
@@ -239,6 +240,28 @@ las secuencias con más vehículos y no compara dentro de la misma secuencia. **
 de forma robusta mejor el ego alto. Lo que favorece a `propio_kf` depende de cómo se mire, y además salen 6
 comparaciones sin corrección con solo 11 secuencias.
 
+#### Observaciones: ¿qué es lo que realmente se pierde con el ego-motion?
+
+Si se separa HOTA en sus dos mitades por tramo (v2, 640, todos los frames de cada tramo juntos), el panorama cambia:
+
+| | ego bajo | medio | alto | Caída bajo → alto |
+|---|---|---|---|---|
+| **DetA** (detector) | 43.0–43.8 | 34.2–36.4 | 29.6–30.1 | **−13 puntos** |
+| **AssA** (tracker) | 62.7–65.5 | 48.5–49.7 | 47.7–50.2 | −15, pero casi toda entre bajo y medio |
+| **Cambios de identidad por cada 1000 vehículos** | 0.8–2.4 | 1.1–2.0 | 1.2–1.8 | casi sin cambio |
+
+1. **El que más sufre con el ego es el detector.** DetA baja 13 puntos, igual en los cuatro trackers porque comparten
+   detecciones. Una explicación posible es el desenfoque por movimiento, que no se ha verificado.
+2. **El tracker casi no comete más errores de identidad con más movimiento:** los cambios de identidad por cada 1000
+   vehículos son prácticamente los mismos en los tres tramos.
+3. **El AssA cae entre bajo y medio y luego se queda plano.** Si el movimiento fuera la causa, debería seguir cayendo
+   en el tramo alto. Esto sugiere que los tramos **mezclan escenas distintas**: el tramo bajo reúne muchas tomas casi
+   estáticas, con otra altura, densidad y tamaño de vehículos. P1, como está planteada, mide una correlación entre ego
+   y desempeño, y **no aísla el efecto del ego**.
+
+En resumen: **el problema del ego-motion parece estar más en la detección y en el tipo de escena que en la asociación
+del tracker.** Es una hipótesis a confirmar (sección 8).
+
 ### 4.7 P2 · Decisor de movimiento
 
 | tracker | precisión | recall v1.1 | recall v2 | F1 v2 [IC 95 %] |
@@ -257,7 +280,94 @@ comparaciones sin corrección con solo 11 secuencias.
 
 ---
 
-## 5. Conclusiones
+## 5. Ranking de trackers
+
+**Criterios, en orden:** (1) HOTA y AssA con el detector oficial; (2) si gana comparaciones con IC que excluye 0, y si
+lo repite en todas las corridas; (3) qué tan limpia es la medición, es decir, si su configuración se eligió después
+de ver test; (4) costo y requisitos para el sistema real.
+
+| # | Tracker | HOTA v1.1 (limpio) | HOTA v2 | AssA v2 | IDSW v2 | HOTA 1024 | ms/frame | Veredicto |
+|---|---|---|---|---|---|---|---|---|
+| **1** | **BoT-SORT** | **42.5** | **42.5** | **55.7** | **298** | 47.3 | 21.9 | El más seguro |
+| 2 | UCMC (cámara por grupo) | 42.3 | 42.3 | 53.6 | 614 | 47.3 | 18.7 | Empate técnico con los demás |
+| 3 | `propio_kf` (v2) | 40.7 ¹ | 42.4 ² | 54.5 | 506 | **47.6** | 18.5 | Competitivo; medición optimista |
+| 4 | ByteTrack | 41.9 | 41.9 | 54.5 | 342 | 46.2 | 18.5 | Pierde siempre contra BoT-SORT |
+
+¹ Configuración anterior (v1.1). ² Configuración corregida, medida en la 3.ª corrida: optimista.
+
+**Lectura:** el 1.º lugar se sostiene con evidencia. Del 2.º al 4.º hay un **empate técnico** en HOTA, y el orden es
+indicativo: sigue la v2, desempata con la limpieza de la medición y pone al final a ByteTrack porque es el único que
+pierde una comparación en todas las corridas.
+
+### 1. BoT-SORT
+
+**A favor**
+- Primero en la medición limpia (v1.1) y en la v2, con HOTA 42.5.
+- Mejor AssA (55.7) y menos cambios de identidad (298): es el que mejor mantiene la identidad.
+- Es el único que gana una comparación de forma consistente: a ByteTrack en v1, v1.1, v2 y a 1024.
+- No necesita conocer la cámara: compensa el movimiento estimándolo de la propia imagen (GMC).
+- Nunca se tocó después de ver test: su resultado es limpio en las tres corridas.
+
+**En contra**
+- Es el más lento: 21.9 ms por frame, contra unos 18.5 de los demás (+18 %).
+- Su compensación depende de la imagen. En escenas con poca textura o mucho desenfoque podría fallar, y no puede
+  aprovechar la telemetría del dron.
+- No supera a UCMC ni a `propio_kf` en HOTA: les gana por 0.3 puntos o menos, sin diferencia real.
+
+### 2. UCMC (cámara elegida por grupo de vuelo)
+
+**A favor**
+- Empate técnico con BoT-SORT en HOTA (42.3).
+- El DetA más alto (33.7): mantiene vivos más tracks.
+- El F1 más alto en P2 (84.1), aunque empatado.
+- Asocia en coordenadas del suelo. Es la idea que mejor encaja con un dron con telemetría (altura e inclinación reales
+  del gimbal).
+
+**En contra**
+- Necesita la cámara (inclinación y altura). Aquí se eligió con un barrido en ajuste, y la calibración automática dio
+  lo mismo (42.6). En UAVDT, conocer la cámara apenas ayudó.
+- El doble de cambios de identidad que BoT-SORT (614) y más fragmentación (3 952 interrupciones).
+- BoT-SORT le gana en AssA (+2.0, diferencia real).
+
+### 3. `propio_kf` (configuración corregida, D37)
+
+**A favor**
+- Corregido, empata con todos en HOTA (42.4), AssA e IDF1.
+- Con el detector a 1024 obtiene el HOTA más alto (47.6) y le gana a ByteTrack con diferencia real.
+- Es código propio: se puede modificar, auditar y conectar a la telemetría del dron, que es el caso de uso de la tesis.
+- Rápido: 18.5 ms por frame.
+- Estabiliza el Kalman con la homografía del suelo. En la comparación pareada de P1 pierde menos AssA con ego alto,
+  aunque la evidencia es frágil.
+
+**En contra**
+- **Su número de la v2 es optimista:** la corrección se buscó después de ver test. En la medición limpia (v1.1) quedó
+  último, con 40.7.
+- Todavía tiene más cambios de identidad que BoT-SORT y ByteTrack (506, contra 298 y 342) y más fragmentación (3 634).
+- En el AssA combinado del tramo de ego alto queda último (47.7).
+- Su versión final no se ha medido en datos nuevos.
+
+### 4. ByteTrack
+
+**A favor**
+- El más simple: no compensa el movimiento de cámara ni necesita conocerla.
+- Rápido (18.5 ms) y con pocos cambios de identidad (342).
+- Resultado limpio en las tres corridas.
+
+**En contra**
+- Pierde contra BoT-SORT en todas las corridas (−0.7 HOTA en v1.1 y v2; −1.1 a 1024).
+- Es el que menos aprovecha el mejor detector: a 1024 queda último (46.2) y pierde contra `propio_kf`.
+- Sin compensación de movimiento, a 1024 es el que más AssA pierde con ego alto.
+
+### Recomendación
+
+- **Para usar hoy: BoT-SORT.** Es el más estable, con resultados limpios, y no necesita conocer la cámara.
+- **Para desarrollar en la tesis: `propio_kf`.** Ya está a la par, es controlable y es el candidato natural para
+  integrar telemetría. Falta confirmarlo con datos nuevos.
+- **En cualquier caso, la mejora grande está en el detector**, no en el tracker (sección 4.5).
+
+---
+
+## 6. Conclusiones
 
 1. **Con el mismo detector, los cuatro trackers rinden casi igual** (HOTA 41.9–42.5). BoT-SORT es el único que gana una
    comparación de forma consistente, a ByteTrack y por menos de 1 punto.
@@ -267,7 +377,7 @@ comparaciones sin corrección con solo 11 secuencias.
    de vuelo.
 4. **P1 y P2 no separan a los trackers** con 20 secuencias.
 
-## 6. Limitaciones
+## 7. Limitaciones
 
 - **Test usado tres veces.** La v1.1 es la medición limpia; la v2 es optimista. Medir la configuración final de forma
   limpia necesita otro conjunto de test (por ejemplo VisDrone-MOT).
@@ -276,3 +386,28 @@ comparaciones sin corrección con solo 11 secuencias.
 - **Resolución única para todo el video:** no se probó elegirla por altura de vuelo.
 - **Parámetros por defecto** en los cuatro trackers: no se ajustaron hiperparámetros, salvo la cámara de UCMC y la
   ablación de `propio_kf` en ajuste.
+
+## 8. Trabajo futuro
+
+### Ego-motion (la prioridad)
+
+Las observaciones de la sección 4.6 indican que P1, como está, no aísla el efecto del ego. De más barato a más caro:
+
+1. **Separar el ego de la escena, sin correr nada nuevo.** Comparar tramos dentro de la misma secuencia y del mismo
+   grupo de vuelo, y controlar por tamaño de vehículo y densidad. Por ejemplo, con un modelo por secuencia en lugar de
+   tramos combinados. Es solo análisis sobre las salidas que ya existen.
+2. **Revisar si el detector falla por desenfoque de movimiento** en los frames de ego alto: recall del detector por
+   tramo y por tamaño, y revisión visual de algunos frames. Si es así, la solución está en el detector (entrenar con
+   desenfoque o subir la resolución), no en el tracker.
+3. **Compensar el movimiento con la telemetría del dron** (IMU, gimbal, altura) en lugar de estimarlo con la imagen.
+   Es el caso de uso de la tesis, pero UAVDT no trae telemetría: hace falta otro conjunto de datos.
+4. **Medir en otro conjunto de test** (por ejemplo VisDrone-MOT), con más secuencias y sin el problema de haber usado
+   el test tres veces.
+
+### Otros
+
+- **Resolución según la altura de vuelo:** 1024 para tomas altas y 640 para bajas (sección 4.5), elegida en ajuste.
+- **Validar `propio_kf` corregido en datos nuevos** antes de afirmar que está a la par de BoT-SORT.
+- **Más detectores:** RT-DETR quedó fuera por problemas de carga, y un detector entrenado en UAVDT o con desenfoque
+  podría cambiar el panorama.
+- **Ajuste de hiperparámetros con el mismo presupuesto para los cuatro trackers**, en ajuste.
