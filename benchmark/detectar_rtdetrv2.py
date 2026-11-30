@@ -1,4 +1,6 @@
 """
+FUERA DE USO desde D38.7 (RT-DETR quedó fuera de la elección del detector de la v2). Se conserva para trabajo futuro.
+
 detectar_rtdetrv2.py — Detecciones con RT-DETRv2 (repo de lyuwenyu, checkpoints .pth), mismo formato que detectar_lab.py
 =========================================================================================================================
 

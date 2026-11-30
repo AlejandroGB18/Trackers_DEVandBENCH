@@ -4,14 +4,12 @@
 # NUNCA se evalúa con --split test.
 datos_raiz: ../datos
 detectores:
-  # D38.1: 3 modelos × 2 resoluciones. 640 = la de entrenamiento; 1024 = ancho nativo de UAVDT (1024×540).
+  # D38.1/D38.7: 2 modelos YOLO × 2 resoluciones (RT-DETR fuera, D38.7). 640 = la de entrenamiento; 1024 = ancho nativo de UAVDT (1024×540).
   # `clases` obliga a que cada modelo tenga las 5 clases de vehículo de la v1 (si no, falla al importar).
   yolo8x_640: {tipo: archivo, carpeta: detecciones/yolo8x_640, clases: [car, truck, van, bus, freight car]}
   yolo8x_1024: {tipo: archivo, carpeta: detecciones/yolo8x_1024, clases: [car, truck, van, bus, freight car]}
   yolo11x_640: {tipo: archivo, carpeta: detecciones/yolo11x_640, clases: [car, truck, van, bus, freight car]}
   yolo11x_1024: {tipo: archivo, carpeta: detecciones/yolo11x_1024, clases: [car, truck, van, bus, freight car]}
-  rtdetr_640: {tipo: archivo, carpeta: detecciones/rtdetr_640, clases: [car, truck, van, bus, freight car]}
-  rtdetr_1024: {tipo: archivo, carpeta: detecciones/rtdetr_1024, clases: [car, truck, van, bus, freight car]}
   yolo8n: {tipo: archivo, carpeta: detecciones/yolo8n, clases: [car, truck, van, bus, freight car]}          # solo prueba en la Mac
 trackers:
 - bytetrack
