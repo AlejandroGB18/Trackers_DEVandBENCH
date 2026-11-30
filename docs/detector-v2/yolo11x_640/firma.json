@@ -1,0 +1,33 @@
+{
+  "pesos": "yolo11x_best.pt",
+  "arquitectura": "yolo",
+  "pesos_sha256": "f7a931aed94c1c3dcae01e5275ebc7e2215fe02f249c1f838a635d775b8ffec5",
+  "imgsz": 640,
+  "conf": 0.05,
+  "iou": 0.7,
+  "nombres_clases": {
+    "0": "car",
+    "1": "truck",
+    "2": "van",
+    "3": "bus",
+    "4": "freight car"
+  },
+  "train_args": {
+    "model": "yolo11x.pt",
+    "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/VigiaOriginal/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+    "epochs": 100,
+    "imgsz": 640
+  },
+  "dispositivo": "0",
+  "versiones": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "opencv": "5.1.0",
+    "pandas": "3.1.1",
+    "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+    "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+    "ultralytics": "8.4.192",
+    "trackeval": "1.3.0",
+    "scipy": "1.18.1"
+  }
+}

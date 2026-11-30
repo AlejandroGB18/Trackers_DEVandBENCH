@@ -1,0 +1,9 @@
+{
+  "conf_high": 0.2,
+  "conf_low": 0.05,
+  "conf_entrada": 0.05,
+  "f1_en_conf_high": 0.7721924326546864,
+  "deta_global": 49.4993996402572,
+  "excluir": [],
+  "deta_min": 20.0
+}
