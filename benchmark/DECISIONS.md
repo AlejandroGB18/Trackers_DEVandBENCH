@@ -280,6 +280,21 @@ tamaños de las cajas del GT). Reglas:
 - La cámara de UCMC (D32.4) y el ego (los mismos tramos y la misma caché) se reutilizan. Así, la única diferencia con
   la configuración oficial es el detector.
 
+## D39 · v2 en test — fijada 2026-11-30, antes de correrla
+
+Tercera y **última** corrida sobre el test de UAVDT, **declarada optimista** (D38.5): la configuración de `propio_kf`
+salió de un diagnóstico motivado por test. Manifiesto: `benchmark/v2.yaml`.
+
+| # | Regla |
+|---|---|
+| D39.1 | **Cambios respecto a la v1.1, y solo estos:** (1) `propio_kf` con la configuración congelada en ajuste (D37 = A4); (2) `parallax_filter: false` para los 4 trackers (D35.7). En UAVDT todas las clases del detector son vehículos y el filtro solo podía restar recall en P2 |
+| D39.2 | **Igual que la v1.1:** detector oficial yolo8x a 640, con las mismas detecciones de la v1 (`detecciones/yolo8x`, D38.8). También quedan iguales los umbrales (D32.1), los tramos (D32.3), la cámara de UCMC (D32.4), el GT (D33), `moving` (D34), las métricas y el bootstrap (D28) |
+| D39.3 | **Comprobación antes de evaluar** (`analisis/comparar_runs.py runs/v1_1 runs/v2 --v2`). Los tracks (`.txt`) de ByteTrack, BoT-SORT, las 3 versiones de UCMC y `propio_kf_v1_1` (la v1.1 corrida otra vez) tienen que ser idénticos byte a byte a los de `runs/v1_1`, y los de `propio_kf` distintos. En la v2, ningún `_lateral.csv` puede tener frames marcados como paralaje. Si algo falla, no se evalúa |
+| D39.4 | **Ranking:** `propio_kf` (A4), ByteTrack, BoT-SORT y `ucmc_grupo_train`. Fuera del ranking: `propio_kf_v1_1` y `ucmc` como referencias, y `ucmc_oraculo_seq` como cota |
+| D39.5 | **Reporte:** v1.1 y v2 lado a lado, con las conclusiones de la v2 marcadas como optimistas. El efecto del filtro de paralaje se separa del cambio de tracker. En ByteTrack, BoT-SORT y UCMC los tracks son idénticos, así que toda diferencia de P2 contra la v1.1 es el filtro. En `propio_kf`, el filtro se mide con `propio_kf_v1_1` (v2) contra `propio_kf` (v1.1), y el tracker con `propio_kf` contra `propio_kf_v1_1` dentro de la v2 |
+| D39.6 | **Configuración secundaria (D38.8):** el mismo manifiesto con `--detector yolo8x_1024`, en el run `v2_det1024`. Las detecciones de test a 1024 se generan en esta visita. Para cada tracker se compara contra la oficial con bootstrap pareado (HOTA, DetA, AssA, IDF1), solo como análisis de sensibilidad: no cambia el ranking ni las conclusiones oficiales |
+| D39.7 | Después de la v2 **no se vuelve a evaluar nada en el test de UAVDT**. Cualquier cambio posterior necesita otro conjunto de test (por ejemplo VisDrone-MOT) |
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
