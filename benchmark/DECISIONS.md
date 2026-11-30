@@ -174,7 +174,7 @@ archivos cada uno); solo cambió `propio_kf`. `propio_kf`: HOTA 40.3 → 40.7 (+
 en HOTA e IDF1: pasa de perder a empatar. P1 y P2 se mantienen. Detalle: [`docs/resultados-v1_1.md`](../docs/resultados-v1_1.md).
 **Las conclusiones del benchmark se toman de la v1.1.**
 
-## D36 · Resultado de la ablación de `propio_kf` en ajuste — 2026-11-27 (decisión de la v2 pendiente)
+## D36 · Resultado de la ablación de `propio_kf` en ajuste — 2026-11-27 (resuelta en D36.2 y D37)
 
 Resultados en [`docs/diagnostico-propio-kf.md`, §6](../docs/diagnostico-propio-kf.md#6-resultado-de-la-ablación-en-ajuste).
 Con el criterio fijado antes de correr (mayor AssA en ajuste, HOTA no menor que la v1 con IC, menos cambios si
@@ -205,6 +205,28 @@ Se decidió probar sin H3 antes de congelar. Manifiesto `benchmark/diagnostico_v
 
 El elegido se congela como la configuración de `propio_kf` para la v2 (siguiente decisión). No se evalúa en el test de
 UAVDT.
+
+### D36.2 · Resultado de la ablación complementaria — 2026-11-30
+
+Control: A4 idéntica a `runs/diag_v2` (30/30); la re-evaluación en la Mac coincide. AssA en ajuste: A4 68.0, A6
+(sin H3) 67.1, A7 (H1+H4) 66.9, A8 (solo H4) 65.9. A6 y A7 quedan significativamente por debajo de A4: ΔAssA −0.9
+[−1.5, −0.2] y −1.0 [−1.8, −0.2]. Con la regla D36.1 se elige A4. H3 empeora sin H4 y mejora con H4 (interacción).
+Detalle: [`docs/diagnostico-propio-kf.md`, §7](../docs/diagnostico-propio-kf.md).
+
+## D37 · `propio_kf` de la v2 (congelado 3) — 2026-11-30
+
+`propio_kf` en la v2 usa la configuración de `propio_A4_tentativos`, elegida solo en ajuste (D35.6, D36.1):
+
+```yaml
+- {nombre: propio_kf, config: {gate_clase: false, match_iou_debil: 0.5, fuse_score: true, confirmar_aparte: true}}
+```
+
+Lo demás queda con los valores por defecto de la v1 (`box_pad` 3, `match_iou` 0.20, Kalman y homografía sin cambios).
+En ajuste empata con BoT-SORT: HOTA 60.7 contra 61.1, Δ −0.4 [−1.0, +0.3].
+
+**Cómo se evalúa.** El test de UAVDT ya se usó dos veces (v1 y v1.1), así que no hay un número de test limpio para esta
+configuración. Una medición limpia necesita otro conjunto (por ejemplo VisDrone-MOT), junto con el cambio de
+detector de la v2. Si se mide en el test de UAVDT, se reporta como optimista y fuera del protocolo.
 
 ## Abiertas (decidir antes de anotar / reportar)
 
