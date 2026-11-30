@@ -236,11 +236,25 @@ a imgsz 640: cada frame se reducía al 62 % antes de detectar.
 
 | # | Regla |
 |---|---|
-| D38.1 | **Candidatos:** 3 modelos entrenados con el mismo subconjunto curado de VisDrone (yolo8x, que es el de la v1; yolo11x; RT-DETR), cada uno a imgsz 640 y 1024. Son 6 en total. Los 3 tienen que traer las 5 clases de vehículo de la v1 (car, truck, van, bus, freight car); si a uno le falta alguna, se detiene y se revisa |
+| D38.1 | **Candidatos:** 3 modelos entrenados con el mismo subconjunto curado de VisDrone (yolo8x, que es el de la v1; yolo11x; RT-DETR, que resultó ser RT-DETRv2-L, ver D38.6), cada uno a imgsz 640 y 1024. Son 6 en total. Los 3 tienen que traer las 5 clases de vehículo de la v1 (car, truck, van, bus, freight car); si a uno le falta alguna, se detiene y se revisa |
 | D38.2 | **Elección, solo en ajuste (30 secuencias) y sin tracker** (`benchmark/analisis/detectores.py`). Cada candidato calibra sus umbrales igual que D32.1 (conf_high = mejor F1; conf_low = el umbral más bajo con precisión ≥ 0.5). Se mide DetA combinado con su conf_high. El de mayor DetA es el "mejor". De los que no son significativamente peores que él (el IC 95 % pareado por secuencia de ΔDetA incluye 0), gana el más rápido (mediana de ms/frame en ajuste, misma máquina) |
 | D38.3 | **Control:** yolo8x_640 tiene que reproducir D32.1/D32.2 (conf_high 0.20 y DetA 54.0 ± 0.3; el margen es por el no determinismo de la GPU al volver a detectar). Si no, no se elige nada hasta revisar |
 | D38.4 | Se reporta también el recall por tamaño del vehículo (√área < 16, 16–32, 32–64, ≥ 64 px). Es descriptivo y no decide |
 | D38.5 | **Dónde se mide la v2:** en el test de UAVDT, como **tercera corrida, declarada optimista**. Ya se usó dos veces (v1 y v1.1) y la configuración de `propio_kf` (D37) salió de un diagnóstico motivado por test. VisDrone-MOT como test limpio queda como trabajo futuro |
+
+### D38.6 · Enmienda: el RT-DETR es RT-DETRv2 (.pth) — 2026-11-30, antes de detectar
+
+En el laboratorio no hay un RT-DETR de Ultralytics. Lo que hay son checkpoints de RT-DETRv2 (repo de lyuwenyu,
+`rtdetrv2_pytorch`): `rtdetr_large_regular.pth` (HGNetv2-L, last_epoch 56) y `rtdetr_small.pth` (PResNet-18). Son el
+mismo detector con otra implementación y se cargan con su propio código; renombrarlos a .pt no sirve.
+
+| # | Regla |
+|---|---|
+| D38.6a | El candidato RT-DETR es **RT-DETRv2-L** (`rtdetr_large_regular.pth`), el de tamaño comparable a los "x". Corre con `benchmark/detectar_rtdetrv2.py` en el ambiente `rtdetrv2` y escribe el mismo formato (`.txt`, `firma.json`, `tiempos.csv`). El small queda fuera de D38 |
+| D38.6b | **imgsz** para RT-DETRv2 = lado del cuadrado al que se redimensiona sin conservar proporción, que es su preprocesado de entrenamiento. Con 1024, `eval_spatial_size` del encoder y del decoder se ajusta a 1024. Así se mantiene el ancho nativo, igual que los YOLO a 1024 |
+| D38.6c | **Mismos datos (D38.1), comprobado antes de detectar.** Hay que verificar que el `data` de yolo11x es el mismo dataset que el de yolo8x (rutas distintas), que el dataset COCO del RT-DETRv2 tiene las mismas imágenes y que sus categorías corresponden a car, truck, van, bus y freight car en ese orden de label. Si algo no se puede confirmar, se detiene y decide una persona; no se asume |
+| D38.6d | **Sin fuga:** ningún conjunto de entrenamiento puede contener frames de UAVDT. Si alguno los tiene, ese modelo queda fuera |
+| D38.6e | **ms/frame:** RT-DETRv2 se mide con otro código de lectura y preprocesado (PIL contra cv2/Ultralytics), en la misma GPU. El desempate por velocidad entre familias es aproximado y así se reporta |
 
 **Pendiente después de elegir** (otra decisión, antes de correr test): con el detector elegido, usar sus umbrales
 calibrados, volver a correr el barrido de cámara de UCMC en ajuste (D32.4 depende del detector) y decidir si los tramos
