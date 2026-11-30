@@ -228,6 +228,24 @@ En ajuste empata con BoT-SORT: HOTA 60.7 contra 61.1, Δ −0.4 [−1.0, +0.3].
 configuración. Una medición limpia necesita otro conjunto (por ejemplo VisDrone-MOT), junto con el cambio de
 detector de la v2. Si se mide en el test de UAVDT, se reporta como optimista y fuera del protocolo.
 
+## D38 · Detector de la v2 — fijada 2026-11-30, antes de correrla
+
+**Por qué.** En la v1 el detector fue el cuello de botella: DetA de 34 en test contra 47 en ajuste, con vehículos de
+test más chicos ([`docs/resultados-v1.md`, §6](../docs/resultados-v1.md)). Además, UAVDT mide 1024×540 y la v1 detectó
+a imgsz 640: cada frame se reducía al 62 % antes de detectar.
+
+| # | Regla |
+|---|---|
+| D38.1 | **Candidatos:** 3 modelos entrenados con el mismo subconjunto curado de VisDrone (yolo8x, que es el de la v1; yolo11x; RT-DETR), cada uno a imgsz 640 y 1024. Son 6 en total. Los 3 tienen que traer las 5 clases de vehículo de la v1 (car, truck, van, bus, freight car); si a uno le falta alguna, se detiene y se revisa |
+| D38.2 | **Elección, solo en ajuste (30 secuencias) y sin tracker** (`benchmark/analisis/detectores.py`). Cada candidato calibra sus umbrales igual que D32.1 (conf_high = mejor F1; conf_low = el umbral más bajo con precisión ≥ 0.5). Se mide DetA combinado con su conf_high. El de mayor DetA es el "mejor". De los que no son significativamente peores que él (el IC 95 % pareado por secuencia de ΔDetA incluye 0), gana el más rápido (mediana de ms/frame en ajuste, misma máquina) |
+| D38.3 | **Control:** yolo8x_640 tiene que reproducir D32.1/D32.2 (conf_high 0.20 y DetA 54.0 ± 0.3; el margen es por el no determinismo de la GPU al volver a detectar). Si no, no se elige nada hasta revisar |
+| D38.4 | Se reporta también el recall por tamaño del vehículo (√área < 16, 16–32, 32–64, ≥ 64 px). Es descriptivo y no decide |
+| D38.5 | **Dónde se mide la v2:** en el test de UAVDT, como **tercera corrida, declarada optimista**. Ya se usó dos veces (v1 y v1.1) y la configuración de `propio_kf` (D37) salió de un diagnóstico motivado por test. VisDrone-MOT como test limpio queda como trabajo futuro |
+
+**Pendiente después de elegir** (otra decisión, antes de correr test): con el detector elegido, usar sus umbrales
+calibrados, volver a correr el barrido de cámara de UCMC en ajuste (D32.4 depende del detector) y decidir si los tramos
+de ego (D32.3) se recalculan o se mantienen.
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |

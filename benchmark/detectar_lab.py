@@ -2,7 +2,7 @@
 detectar_lab.py — Detecciones para el benchmark, en la máquina con GPU (D20)
 ============================================================================
 
-Corre UN modelo de Ultralytics (YOLOv8/11, RT-DETR) sobre carpetas de frames y escribe un archivo por secuencia que
+Corre UN modelo de Ultralytics (YOLOv8/11 o RT-DETR, se detecta solo) sobre carpetas de frames y escribe un archivo por secuencia que
 el harness importa con `tipo: archivo`. No necesita el manifiesto: solo la carpeta de secuencias de UAVDT.
 
     python detectar_lab.py --frames /datos/UAVDT/UAV-benchmark-M --pesos /modelos/yolo8x_best.pt \
@@ -12,7 +12,8 @@ el harness importa con `tipo: archivo`. No necesita el manifiesto: solo la carpe
 
 Salida:
     <salida>/<secuencia>.txt    frame, -1, x, y, w, h, conf, clase, -1, -1   (frame base 1 = img000001.jpg)
-    <salida>/firma.json         modelo, sha256 de los pesos, imgsz, conf, iou, clases, versiones, dispositivo
+    <salida>/firma.json         modelo, arquitectura, sha256 de los pesos, imgsz, conf, iou, clases, versiones, dispositivo
+    <salida>/tiempos.csv        ms/frame por secuencia (incluye leer el frame; comparar solo en la misma máquina)
 
 Umbral bajo (0.05, D2): los trackers hacen una segunda ronda con las débiles; el corte real se aplica en el harness.
 Si la firma de una corrida anterior no coincide (otros pesos, imgsz o umbral), se detiene en vez de mezclar.
@@ -28,6 +29,16 @@ from comunes import guardar_json, info_video, leer_frames, sha256_archivo, versi
 from detecciones import detectar_frames, escribir_detecciones_txt  # noqa: E402
 
 
+def cargar_modelo(pesos):
+    """YOLO o RT-DETR según el checkpoint. RT-DETR necesita su propia clase: con YOLO() se usaría el predictor de YOLO
+    (con NMS) sobre la salida de un DETR, y las cajas saldrían mal."""
+    from ultralytics import RTDETR, YOLO
+    m = YOLO(pesos)
+    if "RTDETR" in type(m.model).__name__:
+        return RTDETR(pesos), "rtdetr"
+    return m, "yolo"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--frames", required=True, help="carpeta con una subcarpeta de frames por secuencia")
@@ -41,11 +52,12 @@ def main():
     p.add_argument("--rehacer", action="store_true")
     a = p.parse_args()
 
-    from ultralytics import YOLO
     salida = Path(a.salida)
     salida.mkdir(parents=True, exist_ok=True)
-    modelo = YOLO(a.pesos)
-    firma = dict(pesos=Path(a.pesos).name, pesos_sha256=sha256_archivo(a.pesos), imgsz=a.imgsz, conf=a.conf,
+    modelo, arq = cargar_modelo(a.pesos)
+    print(f"[detectar_lab] {Path(a.pesos).name}: {arq}, clases {modelo.names}, imgsz {a.imgsz}")
+    firma = dict(pesos=Path(a.pesos).name, arquitectura=arq, pesos_sha256=sha256_archivo(a.pesos), imgsz=a.imgsz,
+                 conf=a.conf,
                  iou=a.iou, nombres_clases={int(k): v for k, v in modelo.names.items()},
                  train_args={k: v for k, v in ((getattr(modelo, "ckpt", None) or {}).get("train_args") or {}).items()
                              if k in ("model", "data", "imgsz", "epochs")})
@@ -72,7 +84,14 @@ def main():
         escribir_detecciones_txt(out.with_suffix(".tmp"), frame, dets)
         out.with_suffix(".tmp").replace(out)          # nunca queda un .txt a medias
         dt = time.time() - t0
-        print(f"[detectar_lab] {d.name}: {n} frames, {len(dets)} cajas, {1000 * dt / max(1, n):.0f} ms/frame")
+        ms = 1000 * dt / max(1, n)
+        print(f"[detectar_lab] {d.name}: {n} frames, {len(dets)} cajas, {ms:.0f} ms/frame")
+        tp = salida / "tiempos.csv"
+        nuevo = not tp.exists()
+        with open(tp, "a") as fh:
+            if nuevo:
+                fh.write("secuencia,frames,cajas,ms_frame,dispositivo\n")
+            fh.write(f"{d.name},{n},{len(dets)},{ms:.2f},{a.dispositivo}\n")
 
 
 if __name__ == "__main__":

@@ -89,8 +89,9 @@ def _como_pred(cache, frames, conf_min):
     return pd.DataFrame(filas, columns=["frame", "id", "x", "y", "w", "h", "conf"])
 
 
-def det_eval(secuencias, caches, cfg_eval, frames_de):
-    """Devuelve (curva por estrato y umbral, DetA por secuencia y estrato, propuesta)."""
+def det_eval(secuencias, caches, cfg_eval, frames_de, con_res=False):
+    """Devuelve (curva por estrato y umbral, DetA por secuencia y estrato, propuesta); con `con_res`, además los
+    resultados de TrackEval por secuencia (para el bootstrap pareado entre detectores, D38)."""
     por_seq = {}
     for sec in secuencias:
         gt = leer_gt(sec.gt)
@@ -131,7 +132,8 @@ def det_eval(secuencias, caches, cfg_eval, frames_de):
                      f1_en_conf_high=float(glob.F1.max()),
                      deta_global=float(comb[comb.tipo == "global"].DetA.iloc[0]),
                      excluir=excluir.round(1).to_dict("records"), deta_min=DETA_MIN)
-    return curva, pd.concat([deta, comb], ignore_index=True), propuesta
+    salida = (curva, pd.concat([deta, comb], ignore_index=True), propuesta)
+    return salida + (res,) if con_res else salida
 
 
 # ======================================================================
