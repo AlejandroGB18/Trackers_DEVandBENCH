@@ -148,14 +148,12 @@ valores por defecto. No se ajusta ningún número con los datos (D16, D22).
 | Acumulados | `propio_A4_C1a2` … `propio_A4_C1a7` | En el orden de la investigación; D36 mostró que los cambios interactúan |
 | Referencias | `botsort`, `bytetrack` | La brecha que se quiere cerrar |
 
-**Regla de elección: falta fijarla antes de correr** (como D36.1). Propuesta, a confirmar como D40:
+**Regla de elección: fijada como D40 antes de correr** ([`DECISIONS.md`](../benchmark/DECISIONS.md)). En resumen:
 
-1. El ajuste ya se usó en D32, D36, D37 y D38. Para no sobreajustar, se parte **de antemano** en 20 secuencias de
-   desarrollo y 10 de validación, estratificadas por grupo de vuelo. Se elige mirando solo desarrollo, y validación solo
-   confirma.
-2. Candidatos: A4 y los acumulados. El mejor es el de mayor AssA. Son válidos los que no quedan significativamente por
-   debajo de él en AssA y no quedan por debajo de A4 en HOTA (IC pareado). De los válidos, gana el de menos cambios.
-3. Objetivo declarado: IDSW por debajo de BoT-SORT y AssA ≥ BoT-SORT en ajuste. Ganar en HOTA no es el objetivo, porque
-   con 30 secuencias no se distingue menos de ~0.9 (investigación §1.4).
+1. Partición fija de 20 secuencias de desarrollo y 10 de validación, estratificada por grupo de vuelo (semilla 40). Se
+   elige mirando solo desarrollo y validación confirma; si no confirma, se queda A4.
+2. Candidatos: A4, C1 y los acumulados. El mejor es el de mayor AssA. Son válidos los que no quedan significativamente
+   por debajo de él en AssA ni por debajo de A4 en HOTA (IC pareado). De los válidos gana el de menos cambios.
+3. Objetivo declarado, que se reporta pero no decide: IDSW por debajo de BoT-SORT y AssA ≥ BoT-SORT en ajuste.
 
-Falta: el script de análisis (extender `analisis/ablacion.py`) y la guía del laboratorio.
+Análisis: `benchmark/analisis/ablacion_v3.py`. Guía: [`guia-laboratorio-v3.md`](guia-laboratorio-v3.md).

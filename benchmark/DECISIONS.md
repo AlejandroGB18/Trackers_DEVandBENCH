@@ -304,6 +304,20 @@ ByteTrack. P2: el filtro apagado sube el recall entre 0.5 y 1.0 puntos, y los cu
 Secundaria a 1024: +4.4 a +5.2 de HOTA para todos (IC que excluye 0). Sube en las tomas altas y baja en las oblicuas
 bajas. Detalle: [`docs/resultados-v2.md`](../docs/resultados-v2.md). El test de UAVDT queda cerrado (D39.7).
 
+## D40 · Ablación de Homo-Sort v3 (C1-C7) — fijada 2026-12-03, antes de correrla
+
+Cambios y su porqué: [`docs/cambios-homo-sort-v3.md`](../docs/cambios-homo-sort-v3.md). Manifiesto
+`benchmark/diagnostico_v3.yaml`, **solo ajuste**, run `diag_v3`, mismas secuencias, umbrales y detecciones que
+`diag_v2b`. Análisis: `benchmark/analisis/ablacion_v3.py`. Guía: [`docs/guia-laboratorio-v3.md`](../docs/guia-laboratorio-v3.md).
+
+| # | Regla |
+|---|---|
+| D40.0 | **Control:** `propio_A4` tiene que salir idéntico byte a byte a `runs/diag_v2b/propio_A4_tentativos` (30/30). Si no, no se analiza |
+| D40.1 | **Partición fija.** El ajuste ya se usó en D32, D36, D37 y D38. Para no sobreajustar, se parte en 20 secuencias de desarrollo y 10 de validación. La partición se sorteó antes de correr, con semilla 40, tomando un tercio de cada grupo de vuelo. **Validación:** M0201, M0206, M0207, M0401, M0402 (oblicua alta), M0202, M0204, M1005 (oblicua baja), M0603, M0703 (cenital). El resto es desarrollo. Se elige mirando solo desarrollo |
+| D40.2 | **Regla de elección, en desarrollo.** Los candidatos son A4 (0 cambios), C1 (1) y los acumulados C1a2 … C1a7 (2 a 7). El "mejor" es el de mayor AssA combinado. Un candidato es válido si su AssA no es significativamente peor que el del mejor y su HOTA no es significativamente peor que el de A4 (IC 95 % pareado, D28). De los válidos gana el de menos cambios, y si empatan, el de mayor AssA. **Confirmación en validación:** el elegido tiene que tener ΔAssA ≥ 0 contra A4, y su HOTA no puede ser significativamente peor que el de A4. Si no confirma, Homo-Sort se queda en A4 |
+| D40.3 | **Objetivo declarado:** IDSW por debajo de BoT-SORT y AssA ≥ BoT-SORT en ajuste. Se reporta, pero no decide. Ganar en HOTA no es el objetivo, porque con 30 secuencias no se distinguen diferencias menores de ~0.9 |
+| D40.4 | Las variantes C1 … C7 por separado son **informativas**: explican qué aporta cada cambio, pero no son candidatas salvo C1. Nada se evalúa en el test de UAVDT (D39.7). C8 (H en vez de GMC) y C9 (ReID) quedan fuera |
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
