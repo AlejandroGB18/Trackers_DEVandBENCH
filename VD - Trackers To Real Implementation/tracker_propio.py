@@ -58,6 +58,15 @@ class ConfigPropio(Config):
     fuse_score: bool = False       # True: en la ronda fuerte se usa IoU × confianza (ByteTrack/BoT-SORT de Ultralytics)
     confirmar_aparte: bool = False # True: tracks sin confirmar fuera de la 1.ª ronda, solo con fuertes sobrantes y mueren
                                    # al primer fallo (ByteTrack). False (v1): compiten con los confirmados
+    # [v3 · C1-C7] docs/cambios-homo-sort-v3.md. Los valores por defecto los apagan (= A4 de D37, byte a byte)
+    activar_hits: int = 0          # C1: aciertos para salir de tentativo y quedar protegido por max_miss; 0 = min_hits.
+                                   # Ultralytics: 2. La salida sigue exigiendo min_hits (D6)
+    dedup_iou: float = 0.0         # C2: activo vs perdido con IoU > dedup_iou → se borra el más joven; 0 = apagado. UL: 0.85
+    debil_solo_vivos: bool = False # C3: la ronda débil solo para tracks detectados en el frame anterior (UL)
+    congelar_tamano: bool = False  # C4: velocidades de tamaño en 0 mientras el track está perdido (UL)
+    kalman_xywh: bool = False      # C5: estado (x, y, w, h) con ruido ∝ w en x y ∝ h en y (BoT-SORT §3.1)
+    nsa: bool = False              # C6: ruido de la medida × (1 − conf) (StrongSORT §III-B)
+    recuperacion_oc: bool = False  # C7: OCR + ORU de OC-SORT (§3.2, §4.1-4.2), en coordenadas estabilizadas con H
     # [KALMAN] valores por defecto de ByteTrack/BoT-SORT. NO ajustarlos con los videos de evaluación
     kf_std_pos: float = 1 / 20     # ruido de posición, como fracción de la altura de la caja
     kf_std_vel: float = 1 / 160    # ruido de velocidad, como fracción de la altura de la caja
@@ -83,11 +92,22 @@ def xyah_a_caja(z):
 class KalmanXYAH:
     """Estado (x, y, a, h, vx, vy, va, vh): centro, aspecto, alto y sus velocidades (px/frame).
     Mismo modelo y ruidos que ByteTrack/BoT-SORT; lo único nuevo es `estabilizar`."""
+    a_z, a_caja = staticmethod(caja_a_xyah), staticmethod(xyah_a_caja)
+    escalados = (3, 7)                                       # componentes que escalan con el zoom: h y vh
 
     def __init__(self, std_pos=1 / 20, std_vel=1 / 160):
         self.F = np.eye(8); self.F[:4, 4:] = np.eye(4)      # transición: posición += velocidad (1 frame)
         self.Hm = np.eye(4, 8)                               # se observa (x, y, a, h), no la velocidad
         self.wp, self.wv = std_pos, std_vel
+
+    def _ruido(self, mean):
+        """(σ posición, σ velocidad) de cada componente. ByteTrack: ∝ h, y el aspecto con valores fijos."""
+        h = mean[3]
+        return np.array([self.wp * h, self.wp * h, 1e-2, self.wp * h]), np.array([self.wv * h, self.wv * h, 1e-5, self.wv * h])
+
+    def _ruido_medida(self, mean):
+        h = mean[3]
+        return np.array([self.wp * h, self.wp * h, 1e-1, self.wp * h])
 
     def iniciar(self, z):
         """Estado inicial a partir de la primera detección: velocidad 0 con mucha incertidumbre."""
@@ -96,32 +116,62 @@ class KalmanXYAH:
                10 * self.wv * h, 10 * self.wv * h, 1e-5, 10 * self.wv * h]
         return np.r_[z, np.zeros(4)], np.diag(np.square(std))
 
-    @staticmethod
-    def estabilizar(mean, cov, H):
+    @classmethod
+    def estabilizar(cls, mean, cov, H):
         """Lleva el estado al frame actual con la homografía H (compensación de cámara).
-        Centro: H completa. Velocidad y covarianza: parte lineal A. Altura: escala sqrt(|det A|). Aspecto: igual."""
+        Centro: H completa. Velocidad y covarianza: parte lineal A. Tamaño: escala sqrt(|det A|). Aspecto: igual."""
         A = H[:2, :2] / H[2, 2]                              # parte lineal (local) de H
         s = float(np.sqrt(abs(np.linalg.det(A))))            # cambio de escala (zoom / cambio de altura)
         J = np.eye(8)
-        J[0:2, 0:2] = A; J[3, 3] = s                         # posición y altura
-        J[4:6, 4:6] = A; J[7, 7] = s                         # velocidades
+        J[0:2, 0:2] = A; J[4:6, 4:6] = A                     # posición y velocidad
+        for k in cls.escalados:
+            J[k, k] = s                                      # tamaño y su velocidad
         m = J @ mean
         m[:2] = warp_pts(H, mean[:2])[0]                     # el centro, con la homografía exacta
         return m, J @ cov @ J.T
 
     def predecir(self, mean, cov):
-        """Avanza un frame (movimiento PROPIO del objeto). El ruido escala con la altura de la caja (como ByteTrack)."""
-        h = mean[3]
-        std = [self.wp * h, self.wp * h, 1e-2, self.wp * h, self.wv * h, self.wv * h, 1e-5, self.wv * h]
+        """Avanza un frame (movimiento PROPIO del objeto). El ruido escala con el tamaño de la caja (como ByteTrack)."""
+        std = np.r_[self._ruido(mean)]
         return self.F @ mean, self.F @ cov @ self.F.T + np.diag(np.square(std))
 
-    def corregir(self, mean, cov, z):
-        """Corrige el estado con una detección z = (x, y, a, h)."""
-        h = mean[3]
-        R = np.diag(np.square([self.wp * h, self.wp * h, 1e-1, self.wp * h]))   # ruido de la medida
+    def corregir(self, mean, cov, z, conf=None):
+        """Corrige el estado con una detección z. conf (C6, NSA): el ruido de la medida se multiplica por (1 − conf)."""
+        R = np.diag(np.square(self._ruido_medida(mean)))     # ruido de la medida
+        if conf is not None:
+            R = R * max(1.0 - conf, 0.05)                    # StrongSORT §III-B; piso 0.05 como Ultralytics (project)
         S = self.Hm @ cov @ self.Hm.T + R                    # covarianza de la innovación
         K = cov @ self.Hm.T @ np.linalg.inv(S)               # ganancia de Kalman
         return mean + K @ (z - self.Hm @ mean), cov - K @ S @ K.T
+
+
+def caja_a_xywh(b):
+    """[x1,y1,x2,y2] -> [centro x, centro y, ancho, alto] (estado de BoT-SORT)."""
+    return np.array([(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, max(b[2] - b[0], 1e-3), max(b[3] - b[1], 1e-3)], np.float64)
+
+
+def xywh_a_caja(z):
+    w, h = max(z[2], 1e-3), max(z[3], 1e-3)
+    return np.array([z[0] - w / 2, z[1] - h / 2, z[0] + w / 2, z[1] + h / 2], np.float32)
+
+
+class KalmanXYWH(KalmanXYAH):
+    """C5. Estado (x, y, w, h, vx, vy, vw, vh) de BoT-SORT: el ruido de x y de w escala con w, el de y y h con h.
+    Ruidos por defecto de Ultralytics (KalmanFilterXYWH); no se ajustan (D16)."""
+    a_z, a_caja = staticmethod(caja_a_xywh), staticmethod(xywh_a_caja)
+    escalados = (2, 3, 6, 7)
+
+    def _ruido(self, mean):
+        w, h = mean[2], mean[3]
+        return self.wp * np.array([w, h, w, h]), self.wv * np.array([w, h, w, h])
+
+    def _ruido_medida(self, mean):
+        return self._ruido(mean)[0]
+
+    def iniciar(self, z):
+        m = np.r_[z, np.zeros(4)]
+        sp, sv = self._ruido(m)
+        return m, np.diag(np.square(np.r_[2 * sp, 10 * sv]))
 
 
 # ======================================================================
@@ -141,7 +191,7 @@ class TrackerPropio:
         self.escala = None                                   # se crea con el primer frame (paso 1)
         self.estabilizador = Estabilizador(c)                # paso 2
         self.entrada = EntradaDetecciones(c, fps)            # paso 3
-        self.kalman = KalmanXYAH(c.kf_std_pos, c.kf_std_vel)  # pasos 4 y 6
+        self.kalman = (KalmanXYWH if c.kalman_xywh else KalmanXYAH)(c.kf_std_pos, c.kf_std_vel)  # pasos 4 y 6 (C5)
         self.decisor = DecisorMovimiento(c, fps, ids_sin_paralaje(self.nombres_clases, c))   # paso 7
         # estado
         self.tracks, self.nid, self.frame = [], 1, 0
@@ -191,20 +241,31 @@ class TrackerPropio:
         self._predecir(H, H_ok)                                          # 4
         fuertes = dets[dets[:, 4] >= c.conf_high] if len(dets) else dets
         debiles = dets[(dets[:, 4] >= c.conf_low) & (dets[:, 4] < c.conf_high)] if len(dets) else dets
+        activar = c.activar_hits or c.min_hits                          # C1: cuándo deja de ser tentativo
         if c.confirmar_aparte:                                           # ByteTrack: los no confirmados van aparte
-            ronda1 = [t for t in self.tracks if t.hits >= c.min_hits]
-            tentativos = [t for t in self.tracks if t.hits < c.min_hits]
+            ronda1 = [t for t in self.tracks if t.hits >= activar]
+            tentativos = [t for t in self.tracks if t.hits < activar]
         else:                                                            # v1: todos compiten juntos
             ronda1, tentativos = self.tracks, []
         pares, sin_det, det_libres = self._asociar(ronda1, fuertes, fusion=c.fuse_score)   # 5a. ronda fuerte
         for i, j in pares:
             self._corregir(ronda1[i], fuertes[j])                        # 6
         resto = [ronda1[i] for i in sin_det]
+        if c.debil_solo_vivos:                                           # C3: un perdido no revive con una débil
+            resto = [t for t in resto if t.miss == 0]
         umbral_debil = c.match_iou_debil if c.match_iou_debil >= 0 else c.match_iou
         pares2, _, _ = self._asociar(resto, debiles, umbral=umbral_debil)  # 5b. ronda débil (solo tracks sin pareja)
         for i, j in pares2:
             self._corregir(resto[i], debiles[j])
         con_det = {ronda1[i].id for i, _ in pares} | {resto[i].id for i, _ in pares2}
+        if c.recuperacion_oc:                                            # C7 (OCR): sin pareja → su última observación
+            sueltos = [t for t in ronda1 if t.id not in con_det]
+            libres = fuertes[det_libres] if len(det_libres) else fuertes[:0]
+            pares_oc, _, libres_oc = self._asociar(sueltos, libres, cajas=[t.obs for t in sueltos])
+            for i, j in pares_oc:
+                self._corregir(sueltos[i], libres[j])
+            con_det |= {sueltos[i].id for i, _ in pares_oc}
+            det_libres = [det_libres[j] for j in libres_oc]
         if tentativos:                                                   # 5c. no confirmados con las fuertes sobrantes
             libres = fuertes[det_libres] if len(det_libres) else fuertes[:0]
             pares3, _, libres3 = self._asociar(tentativos, libres, umbral=0.3, fusion=c.fuse_score)
@@ -221,27 +282,50 @@ class TrackerPropio:
         for j in det_libres:
             self.tracks.append(self._nuevo(fuertes[j]))                  # nacen solo con detecciones fuertes
         self.tracks = [t for t in self.tracks if t.miss <= self.max_miss and t.id not in muertos]   # mueren los perdidos
+        if c.dedup_iou > 0:
+            self._deduplicar()                                           # C2
         return [t for t in self.tracks if t.hits >= c.min_hits and t.miss == 0]
+
+    def _deduplicar(self):
+        """C2 (remove_duplicate_stracks de Ultralytics): un track con detección en este frame y uno perdido con IoU >
+        dedup_iou son el mismo vehículo; se borra el de menos vida (last − first). Empate: se borra el activo."""
+        activos = [t for t in self.tracks if t.miss == 0]
+        perdidos = [t for t in self.tracks if t.miss > 0]
+        if not activos or not perdidos:
+            return
+        iou = iou_pad(np.array([t.box for t in activos]), np.array([t.box for t in perdidos]), 0.0)
+        borrar = set()
+        for p, q in zip(*np.where(iou > self.cfg.dedup_iou)):
+            a, b = activos[p], perdidos[q]
+            borrar.add(b.id if a.last - a.first > b.last - b.first else a.id)
+        self.tracks = [t for t in self.tracks if t.id not in borrar]
 
     # ---- paso 4 -------------------------------------------------------
     def _predecir(self, H, H_ok):
         """Cada track: historial al frame actual (para el paso 7), Kalman al frame actual con H (ESTABILIZACIÓN) y
         Kalman un frame hacia adelante (movimiento propio). La asociación usa la caja PREDICHA."""
+        c = self.cfg
         for t in self.tracks:
             t.warp(H, H_ok)
             m, P = self.kalman.estabilizar(*t.kf, H)
+            if c.congelar_tamano and t.miss > 0:                         # C4: perdido → el tamaño no se extrapola
+                m = m.copy(); m[6:8] = 0
             t.kf = self.kalman.predecir(m, P)
-            t.box = xyah_a_caja(t.kf[0][:4])
+            t.box = self.kalman.a_caja(t.kf[0][:4])
+            if c.recuperacion_oc:                                        # C7: la última observación y su estado viajan con H
+                t.obs = warp_pts(H, [t.obs[:2], t.obs[2:]]).reshape(-1)
+                t.kf_obs = self.kalman.estabilizar(*t.kf_obs, H)
 
     # ---- paso 5 -------------------------------------------------------
-    def _asociar(self, tracks, dets, umbral=None, fusion=False):
+    def _asociar(self, tracks, dets, umbral=None, fusion=False, cajas=None):
         """IoU (cajas infladas box_pad) + asignación óptima (húngaro). Solo valen parejas con IoU >= umbral (por defecto
         match_iou) y, si gate_clase, clase compatible. fusion: IoU × confianza (fuse_score de Ultralytics).
+        cajas: las del lado de los tracks (por defecto la predicha; C7 usa la última observación).
         Devuelve (pares (i track, j det), tracks sin pareja, detecciones sin pareja)."""
         umbral = self.cfg.match_iou if umbral is None else umbral
         if not tracks or len(dets) == 0:
             return [], list(range(len(tracks))), list(range(len(dets)))
-        iou = iou_pad(np.array([t.box for t in tracks]), dets[:, :4], self.cfg.box_pad)
+        iou = iou_pad(np.array(cajas if cajas is not None else [t.box for t in tracks]), dets[:, :4], self.cfg.box_pad)
         if fusion:
             iou = iou * dets[None, :, 4]
         if self.cfg.gate_clase:
@@ -257,15 +341,28 @@ class TrackerPropio:
     # ---- paso 6 -------------------------------------------------------
     def _corregir(self, t, det):
         """Kalman corrige con la detección; el track guarda la caja FILTRADA (como Ultralytics) y la clase/conf de la detección."""
-        t.kf = self.kalman.corregir(*t.kf, caja_a_xyah(det[:4]))
+        c, kf = self.cfg, self.kalman
+        conf = float(det[4]) if c.nsa else None                          # C6
+        z = kf.a_z(det[:4])
+        if c.recuperacion_oc and t.miss > 0:                             # C7 (ORU): vuelve tras `miss` frames sin verlo
+            m, P = t.kf_obs                                              # estado al último acierto, ya en este frame
+            z0, n = kf.a_z(t.obs), t.miss + 1
+            for k in range(1, n):                                        # trayectoria virtual lineal entre z0 y z
+                m, P = kf.corregir(*kf.predecir(m, P), z0 + (z - z0) * k / n)
+            t.kf = kf.predecir(m, P)
+        t.kf = kf.corregir(*t.kf, z, conf)
         f = det.astype(np.float32).copy()
-        f[:4] = xyah_a_caja(t.kf[0][:4])
+        f[:4] = kf.a_caja(t.kf[0][:4])
         t.update(f, self.frame)
+        if c.recuperacion_oc:
+            t.obs, t.kf_obs = det[:4].astype(np.float64).copy(), t.kf
 
     def _nuevo(self, det):
         c = self.cfg
         t = Track(self.nid, det, self.frame, self.maxlen, c.cls_min_conf, c.cls_min_hits)
-        t.kf = self.kalman.iniciar(caja_a_xyah(det[:4]))
+        t.kf = self.kalman.iniciar(self.kalman.a_z(det[:4]))
+        if c.recuperacion_oc:
+            t.obs, t.kf_obs = det[:4].astype(np.float64).copy(), t.kf
         self.nid += 1
         return t
 
@@ -298,6 +395,55 @@ def selftest():
         assert trk.ids_emitidos == ids, (gate, trk.ids_emitidos)
     print("tracker_propio OK | estabilización del Kalman (traslación y zoom) | objeto quieto, paneo de 14 px/frame -> 1 ID"
           " | car/van alternado: 2 IDs con gate_clase (v1), 1 sin él")
+    selftest_v3()
+
+
+def selftest_v3():
+    """Una prueba por cambio C1-C7: cada opción hace lo que dice y, apagada, el caso se comporta como A4."""
+    A4 = dict(use_proposals=False, gate_clase=False, match_iou_debil=0.5, fuse_score=True, confirmar_aparte=True)
+    caja = lambda x, conf=0.9: np.array([[x, 100, x + 30, 120, conf, 0]], np.float32)
+    vacio = np.zeros((0, 6), np.float32)
+
+    def correr(cfg, dets):
+        trk = TrackerPropio(30.0, ConfigPropio(**A4, **cfg))
+        for d in dets:
+            trk.seguir(d, np.eye(3), True); trk.frame += 1
+        return trk
+
+    # C1: el detector falla en el 3.er frame de un vehículo nuevo. A4 lo mata (tentativo) y renace con otro ID
+    dets = [caja(100), caja(101), vacio] + [caja(103 + f) for f in range(10)]
+    assert correr({}, dets).ids_emitidos == 2 and correr({"activar_hits": 2}, dets).ids_emitidos == 1, "C1"
+    # C2: un perdido viejo y un activo nuevo encima del mismo vehículo → queda el viejo
+    trk = TrackerPropio(30.0, ConfigPropio(**A4, dedup_iou=0.85))
+    viejo, nuevo = trk._nuevo(caja(100)[0]), trk._nuevo(caja(101)[0])
+    viejo.first, viejo.last, viejo.miss, nuevo.first, nuevo.last = 0, 20, 3, 22, 22
+    trk.tracks = [viejo, nuevo]; trk._deduplicar()
+    assert [t.id for t in trk.tracks] == [viejo.id], "C2"
+    # C3: confirmado, se pierde 1 frame y aparece una detección débil encima. A4 lo revive; C3 no
+    dets = [caja(100) for _ in range(6)] + [vacio, caja(100, 0.2)]
+    assert correr({}, dets).tracks[0].miss == 0 and correr({"debil_solo_vivos": True}, dets).tracks[0].miss == 2, "C3"
+    # C4: un vehículo que crecía 1 px/frame se pierde: con C4 la caja predicha deja de crecer
+    dets = [np.array([[100, 100, 130 + f, 120 + f, 0.9, 0]], np.float32) for f in range(10)] + [vacio] * 5
+    alto = lambda t: t.box[3] - t.box[1]
+    assert alto(correr({"congelar_tamano": True}, dets).tracks[0]) < alto(correr({}, dets).tracks[0]) - 2, "C4"
+    # C5: estado xywh; estabilizar escala ancho, alto y sus velocidades
+    kf = KalmanXYWH()
+    m, P = kf.iniciar(caja_a_xywh([90, 40, 110, 60]))
+    mz, _ = KalmanXYWH.estabilizar(m, P, np.diag([2.0, 2.0, 1.0]))
+    assert np.allclose(mz[:4], [200, 100, 40, 40]), "C5"
+    # C6: con NSA, una detección de conf 0.95 pesa más que sin NSA
+    kf = KalmanXYAH()
+    m, P = kf.iniciar(np.array([100.0, 100, 1.5, 20]))
+    z = np.array([110.0, 100, 1.5, 20])
+    assert kf.corregir(m, P, z, 0.95)[0][0] > kf.corregir(m, P, z)[0][0], "C6"
+    # C7: el vehículo avanza 4 px/frame, el detector lo pierde 20 frames y reaparece donde se detuvo. La predicción
+    # se fue 80 px adelante; con OCR se reasocia por la última observación y conserva el ID
+    dets = [caja(100 + 4 * f) for f in range(10)] + [vacio] * 20 + [caja(136) for _ in range(5)]
+    assert correr({}, dets).ids_emitidos == 2 and correr({"recuperacion_oc": True}, dets).ids_emitidos == 1, "C7"
+    trk = correr({"recuperacion_oc": True}, dets)
+    assert abs(trk.tracks[0].kf[0][4]) < 1.0, "C7 ORU: la velocidad se corrige al reencontrarlo"
+    print("tracker_propio v3 OK | C1 renacimiento evitado | C2 duplicado borrado | C3 perdido no revive con débil"
+          " | C4 tamaño congelado | C5 xywh | C6 NSA | C7 OCR conserva el ID y ORU corrige la velocidad")
 
 
 if __name__ == "__main__":
