@@ -11,6 +11,7 @@ Protocolo `todos` (en ajuste no hay moving revisado).
 
 Uso (desde benchmark/):
     python analisis/ablacion_v3.py runs/diag_v3 runs/diag_v2b
+    python analisis/ablacion_v3.py runs/diag_v3b runs/diag_v3_mac --d41      # combinación D41 (C2, C5, C6)
 Salida: runs/diag_v3/eval/ablacion_v3.csv (todas las variantes, por partición).
 """
 import hashlib
@@ -31,6 +32,9 @@ A4 = "propio_A4"
 VALIDACION = {"M0201", "M0202", "M0204", "M0206", "M0207", "M0401", "M0402", "M0603", "M0703", "M1005"}
 # D40.2: candidatos (acumulados en el orden de la investigación) y cuántos cambios tiene cada uno sobre A4
 CANDIDATOS = {A4: 0, "propio_A4_C1_activar2": 1, **{f"propio_A4_C1a{k}": k for k in range(2, 8)}}
+# D41: C2, C5 y C6 acumulados en el orden de su ΔAssA en desarrollo (D40.5)
+REGLA = "D40"
+CANDIDATOS_D41 = {A4: 0, "propio_A4_C2_dedup": 1, "propio_A4_C25": 2, "propio_A4_C256": 3}
 METRICAS = ("HOTA", "DetA", "AssA", "IDF1", "IDSW", "IDs")
 
 
@@ -42,18 +46,24 @@ def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def control(run, ref, seqs):
-    malos = [s for s in seqs if sha(run / A4 / f"{s}.txt") != sha(ref / "propio_A4_tentativos" / f"{s}.txt")]
-    print(f"[control] {A4} idéntico a {ref.name}/propio_A4_tentativos: {len(seqs) - len(malos)}/{len(seqs)}")
-    return not malos
+def control(run, ref, seqs, ets):
+    """Las etiquetas propio_ que también están en ref deben ser idénticas; si no hay ninguna, A4 contra
+    propio_A4_tentativos (diag_v2b)."""
+    pares = [(e, e) for e in ets if e.startswith("propio_") and (ref / e).is_dir()] or [(A4, "propio_A4_tentativos")]
+    ok = True
+    for e, r in pares:
+        malos = [s for s in seqs if sha(run / e / f"{s}.txt") != sha(ref / r / f"{s}.txt")]
+        print(f"[control] {e} idéntico a {ref.name}/{r}: {len(seqs) - len(malos)}/{len(seqs)}")
+        ok &= not malos
+    return ok
 
 
 def elegir(dev):
     """Regla D40.2 sobre desarrollo. Devuelve (elegido, líneas de texto)."""
-    cand = [c for c in CANDIDATOS if c in dev]
+    cand = [c for c in CANDIDATOS if c in dev]  # CANDIDATOS lo cambia --d41
     assa = {c: resumen(combinar(dev[c]))["AssA"] for c in cand}
     mejor = max(cand, key=assa.get)
-    txt, validos = [f"[D40] mejor AssA en desarrollo: {mejor} ({assa[mejor]:.2f})"], []
+    txt, validos = [f"[{REGLA}] mejor AssA en desarrollo: {mejor} ({assa[mejor]:.2f})"], []
     for c in cand:
         a = bootstrap_pareado(dev[c], dev[mejor], "AssA", n=2000) if c != mejor else None
         h = bootstrap_pareado(dev[c], dev[A4], "HOTA", n=2000) if c != A4 else None
@@ -64,29 +74,32 @@ def elegir(dev):
         if ok_a and ok_h:
             validos.append(c)
     elegido = min(validos, key=lambda c: (CANDIDATOS[c], -assa[c]))
-    return elegido, txt + [f"[D40] ELEGIDO en desarrollo: {elegido}"]
+    return elegido, txt + [f"[{REGLA}] ELEGIDO en desarrollo: {elegido}"]
 
 
 def confirma(val, elegido):
     """D40.2: en validación, ΔAssA ≥ 0 contra A4 y HOTA no significativamente bajo A4."""
     if elegido == A4:
-        return True, "[D40] el elegido es A4: no hay nada que confirmar"
+        return True, f"[{REGLA}] el elegido es A4: no hay nada que confirmar"
     a = bootstrap_pareado(val[elegido], val[A4], "AssA", n=2000)
     h = bootstrap_pareado(val[elegido], val[A4], "HOTA", n=2000)
     ok = a["delta"] >= 0 and h["ic95_alto"] >= 0
-    return ok, f"[D40] validación {elegido} vs A4: ΔAssA={ic(a)}  ΔHOTA={ic(h)}  → {'CONFIRMA' if ok else 'NO confirma: queda A4'}"
+    return ok, f"[{REGLA}] validación {elegido} vs A4: ΔAssA={ic(a)}  ΔHOTA={ic(h)}  → {'CONFIRMA' if ok else 'NO confirma: queda A4'}"
 
 
 if __name__ == "__main__":
-    run = Path(sys.argv[1] if len(sys.argv) > 1 else "runs/diag_v3")
+    args = [a for a in sys.argv[1:] if a != "--d41"]
+    if "--d41" in sys.argv:
+        CANDIDATOS, REGLA = CANDIDATOS_D41, "D41"
+    run = Path(args[0] if args else "runs/diag_v3")
     meta = json.load(open(run / "run.json"))
     seqs = sorted(meta["secuencias"])
     if len(seqs) != 30 or not VALIDACION <= set(seqs):
         sys.exit(f"Se esperaban las 30 secuencias de ajuste con las 10 de validación de D40; hay {len(seqs)}")
-    if len(sys.argv) > 2 and not control(run, Path(sys.argv[2]), seqs):
+    ets = [t["etiqueta"] for t in meta["trackers"]]
+    if len(args) > 1 and not control(run, Path(args[1]), seqs, ets):
         sys.exit(1)
     man = cargar_manifiesto("diagnostico_v3.yaml")
-    ets = [t["etiqueta"] for t in meta["trackers"]]
     res = {e: {} for e in ets}
     for sec in (s for s in man.secuencias if s.nombre in seqs):
         gt = leer_gt(sec.gt)
@@ -120,7 +133,7 @@ if __name__ == "__main__":
     ok, linea = confirma(part["validacion"], elegido)
     print(linea)
     final = elegido if ok else A4
-    print(f"[D40] RESULTADO: {final}")
+    print(f"[{REGLA}] RESULTADO: {final}")
 
     print("\n[D40.3] objetivo (IDSW < BoT-SORT y AssA ≥ BoT-SORT):")
     for p, d in part.items():
