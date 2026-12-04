@@ -157,3 +157,34 @@ valores por defecto. No se ajusta ningún número con los datos (D16, D22).
 3. Objetivo declarado, que se reporta pero no decide: IDSW por debajo de BoT-SORT y AssA ≥ BoT-SORT en ajuste.
 
 Análisis: `benchmark/analisis/ablacion_v3.py`. Guía: [`guia-laboratorio-v3.md`](guia-laboratorio-v3.md).
+
+## 5. Resultado (ajuste, corrido en la Mac)
+
+Detalle y reglas: [`DECISIONS.md`](../benchmark/DECISIONS.md), D40.5, D41 y D41.6.
+
+**D40, cadena C1 → C7: se queda A4.** C1 abre la cadena y empeora, así que ningún acumulado supera a A4 con significancia.
+
+Por separado, en desarrollo (ΔHOTA contra A4, con IC 95 %):
+
+| Mejoran | Neutros | Empeoran |
+|---|---|---|
+| C2 +0.47 (IDSW 403 → 138) · C5 +0.61 · C6 +0.34 | C4 −0.03 · C7 −0.08 | C1 −0.79 (IDSW → 1 033) · C3 −0.78 |
+
+**D41, combinación de C2, C5 y C6: se elige A4 + C2 + C5** (`dedup_iou: 0.85`, `kalman_xywh: true`). C6 no agrega nada
+encima.
+
+| | ΔHOTA contra A4 | ΔAssA contra A4 | IDSW |
+|---|---|---|---|
+| Desarrollo | +1.21 [+0.91, +1.48] (20/20) | +1.78 [+1.25, +2.28] | 403 → 127 |
+| Validación | +0.84 [+0.23, +2.05] | +1.14 [+0.26, +2.92] | 74 → 20 |
+
+**Contra BoT-SORT, en las 30 secuencias:** IDSW 147 contra 366, y AssA 69.57 contra 68.47 (+1.10 [+0.28, +2.46]).
+
+**Por qué funcionan C2 y C5, y por qué fallan C1 y C3 (hipótesis, no comprobadas track por track):**
+- C2 ataca justo el defecto histórico: los duplicados que terminaban en cambios de identidad.
+- C5 sigue el cambio de tamaño y de aspecto de los vehículos vistos desde el dron.
+- C1 activa más tracks basura, que después compiten con los buenos (los IDs emitidos suben de 1 230 a 1 584).
+- C3 deja sin rescate a tracks perdidos que sí eran correctos.
+
+Es una medición **optimista**: C2, C5 y C6 se eligieron después de ver los cambios sueltos (D41.4), y todo es ajuste. La
+confirmación limpia necesita datos nuevos.

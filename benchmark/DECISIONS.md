@@ -318,6 +318,50 @@ Cambios y su porqué: [`docs/cambios-homo-sort-v3.md`](../docs/cambios-homo-sort
 | D40.3 | **Objetivo declarado:** IDSW por debajo de BoT-SORT y AssA ≥ BoT-SORT en ajuste. Se reporta, pero no decide. Ganar en HOTA no es el objetivo, porque con 30 secuencias no se distinguen diferencias menores de ~0.9 |
 | D40.4 | Las variantes C1 … C7 por separado son **informativas**: explican qué aporta cada cambio, pero no son candidatas salvo C1. Nada se evalúa en el test de UAVDT (D39.7). C8 (H en vez de GMC) y C9 (ReID) quedan fuera |
 
+### D40.5 · Resultado de la ablación v3 — 2026-12-04 (corrida en la Mac, run `diag_v3_mac`)
+
+**Control:** A4 da las mismas métricas que `diag_v2b` (HOTA 58.90, AssA 65.62 e IDSW 403 en desarrollo), pero no es
+idéntica byte a byte: 2 de 30 archivos iguales. En los demás, unas pocas cajas cambian en el segundo decimal (redondeo de
+plataforma Mac contra Linux). D40.0 no se cumple en sentido estricto. Se acepta porque las métricas coinciden.
+
+**Con la regla D40 se queda A4.** C1 abre la cadena acumulada y empeora (ΔHOTA −0.79 [−1.27, −0.20], IDSW 403 → 1 033),
+así que ningún acumulado queda significativamente por encima de A4. El mejor AssA, C1a5, no basta: A4 sigue siendo válido
+con 0 cambios.
+
+Los cambios por separado contra A4, en desarrollo (ΔHOTA con IC, IDSW): **C2 +0.47 [+0.18, +0.73] con IDSW 138**,
+**C5 +0.61 [+0.27, +0.92]** y **C6 +0.34 [+0.13, +0.54]** mejoran. C4 y C7 son neutros. C1 y C3 (−0.78 [−1.50, −0.25])
+empeoran. Los tres positivos también mejoran en validación. Detalle: `runs/diag_v3_mac/eval/ablacion_v3.csv`.
+
+## D41 · Combinación de C2, C5 y C6 — fijada 2026-12-04, antes de correrla
+
+D40 no probó la combinación de los cambios que mejoran solos. Elegirla ahora es una decisión tomada después de ver los
+resultados, así que se fija antes de correr y se declara la fuga.
+
+| # | Regla |
+|---|---|
+| D41.1 | **Qué se prueba.** Los cambios con ΔHOTA significativamente positivo en **desarrollo** en D40.5 (C2, C5 y C6), acumulados en el orden de su ΔAssA en desarrollo: `propio_A4_C2_dedup` (1 cambio), `propio_A4_C25` (2) y `propio_A4_C256` (3). Manifiesto `benchmark/diagnostico_v3b.yaml`, run `diag_v3b_mac`, en la Mac, solo ajuste |
+| D41.2 | **Control:** `propio_A4` y `propio_A4_C2_dedup` tienen que salir idénticos byte a byte a `runs/diag_v3_mac` (misma máquina) |
+| D41.3 | **Regla de elección: la misma de D40.2**, con la misma partición. Se elige en desarrollo entre A4, C2, C25 y C256, y la validación confirma. Análisis: `python analisis/ablacion_v3.py runs/diag_v3b_mac runs/diag_v3_mac --d41` |
+| D41.4 | **Fuga declarada:** la selección de C2, C5 y C6 usó solo desarrollo, pero los cambios sueltos ya se vieron en validación (D40.5). Por eso la confirmación en validación es más débil que en D40, y el resultado se reporta como optimista. Una confirmación limpia necesita otro conjunto de datos (por ejemplo VisDrone-MOT) |
+| D41.5 | El objetivo D40.3 (IDSW < BoT-SORT y AssA ≥ BoT-SORT) se reporta igual y no decide |
+
+### D41.6 · Resultado — 2026-12-04 (run `diag_v3b_mac`)
+
+Control D41.2: A4 y C2 idénticos a `diag_v3_mac` (30/30 cada uno). **Se elige `propio_A4_C25` (A4 + C2 + C5): dedup de
+duplicados y Kalman xywh.** C6 no agrega nada encima: ΔAssA contra C25 de −0.00 [−0.03, +0.02], y gana C25 por tener
+menos cambios.
+
+| | ΔHOTA contra A4 | ΔAssA contra A4 | IDSW (A4 → C25) |
+|---|---|---|---|
+| Desarrollo (20) | +1.21 [+0.91, +1.48], gana en 20/20 | +1.78 [+1.25, +2.28] | 403 → 127 |
+| Validación (10) | +0.84 [+0.23, +2.05] | +1.14 [+0.26, +2.92] → **confirma** | 74 → 20 |
+| Las 30 | +1.10 [+0.74, +1.47] | +1.60 [+0.98, +2.27] | 477 → 147 |
+
+**Objetivo D40.3 cumplido en las tres particiones.** Contra BoT-SORT en las 30: IDSW 147 contra 366, y AssA 69.57
+contra 68.47 (ΔAssA +1.10 [+0.28, +2.46]). HOTA 61.74 contra 61.05; esta diferencia no se probó con bootstrap. En
+validación, el AssA empata con BoT-SORT (+0.08 [−0.29, +1.01]). Resultado **optimista** por la fuga de D41.4, y medido
+solo en ajuste y en la Mac. Falta confirmarlo en datos nuevos (D39.7).
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
