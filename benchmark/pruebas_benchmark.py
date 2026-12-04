@@ -539,15 +539,28 @@ def prueba_ajuste_y_revision():
 
 
 def prueba_homo_sort_v3():
-    """D42: lo congelado (HOMO_SORT_V3, el default sin cfg) es exactamente lo que D41 midió como propio_A4_C25."""
+    """D42: homo_sort.py (Homo-Sort v3) da los mismos tracks que lo medido en D41 (propio_A4_C25 = tracker_propio con
+    HOMO_SORT_V3), y HOMO_SORT_V3 es exactamente la configuración de propio_A4_C25 en diagnostico_v3b.yaml."""
     from comunes import DIR_TRACKERS, cargar_manifiesto
     sys.path.insert(0, str(DIR_TRACKERS))
-    from tracker_propio import HOMO_SORT_V3, TrackerPropio
+    from homo_sort import ConfigHomoSort, TrackerHomoSort
+    from tracker_propio import HOMO_SORT_V3, ConfigPropio, TrackerPropio
     t = next(t for t in cargar_manifiesto("diagnostico_v3b.yaml").trackers
              if isinstance(t, dict) and t.get("etiqueta") == "propio_A4_C25")
     assert t["config"] == HOMO_SORT_V3, (t["config"], HOMO_SORT_V3)
-    c = TrackerPropio(30.0).cfg
-    assert all(getattr(c, k) == v for k, v in HOMO_SORT_V3.items())
+    rng = np.random.default_rng(0)
+    a = TrackerHomoSort(30.0, ConfigHomoSort(use_proposals=False))
+    b = TrackerPropio(30.0, ConfigPropio(use_proposals=False, **HOMO_SORT_V3))
+    for f in range(300):                                                 # detecciones y H aleatorias
+        n = rng.integers(0, 12)
+        x, y, w, h = rng.uniform(0, 900, n), rng.uniform(0, 500, n), rng.uniform(8, 60, n), rng.uniform(8, 60, n)
+        d = np.c_[x, y, x + w, y + h, rng.uniform(0.05, 1, n), rng.integers(0, 3, n)].astype(np.float32)
+        H = np.array([[1 + rng.normal(0, .002), rng.normal(0, .002), rng.normal(0, 3)],
+                      [rng.normal(0, .002), 1, rng.normal(0, 3)], [0, 0, 1]])
+        oa, ob = a.seguir(d, H, True), b.seguir(d, H, True)
+        a.frame += 1; b.frame += 1
+        assert [(t.id, tuple(t.box)) for t in oa] == [(t.id, tuple(t.box)) for t in ob], f
+    print(f"  homo_sort.py == tracker_propio + HOMO_SORT_V3 (300 frames, {a.ids_emitidos} IDs) == propio_A4_C25 de D41")
 
 
 if __name__ == "__main__":

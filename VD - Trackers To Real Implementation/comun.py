@@ -1,8 +1,8 @@
 """
-comun.py — Piezas que comparten TODOS los trackers (propio, UCMC, ByteTrack, BoT-SORT)
+comun.py — Piezas que comparten TODOS los trackers (Homo-Sort, UCMC, ByteTrack, BoT-SORT)
 =====================================================================================
 
-Cada tracker es un archivo aparte (tracker_propio.py, tracker_ucmc.py, ...) con una sola clase principal
+Cada tracker es un archivo aparte (homo_sort.py, tracker_ucmc.py, ...) con una sola clase principal
 que se usa igual en todos:
 
     tracker = TrackerXXX(fps=30, nombres_clases={2: "car", ...})
@@ -372,7 +372,7 @@ class Track:
 # ======================================================================
 class LibroTracks:
     """Entra: salida del tracker externo, Nx7 [x1, y1, x2, y2, id, conf, clase] (trabajo). Sale: Track confirmados.
-    Así la decisión de movimiento y la salida son EXACTAMENTE las mismas que en el tracker propio."""
+    Así la decisión de movimiento y la salida son EXACTAMENTE las mismas que en Homo-Sort."""
 
     def __init__(self, cfg, fps):
         self.cfg = cfg

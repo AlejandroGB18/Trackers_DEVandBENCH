@@ -6,7 +6,7 @@ Se comparan cuatro trackers alimentados con las **mismas detecciones** (YOLO):
 
 | Tracker | Idea |
 |---|---|
-| **Propio** (`propio_kf`) | Estabilización con la homografía `H` de la cámara + Kalman + IoU |
+| **Homo-Sort** (`homo_sort`, antes `propio_kf`) | Estabilización con la homografía `H` de la cámara + Kalman + IoU |
 | **UCMCTrack** | Asocia en el suelo (metros), con calibración **automática** de la cámara (pitch y altura) |
 | **ByteTrack** | Referencia de Ultralytics, sin compensar la cámara |
 | **BoT-SORT** | Ultralytics, con su propia compensación de cámara (GMC) |
@@ -25,8 +25,8 @@ Se comparan cuatro trackers alimentados con las **mismas detecciones** (YOLO):
 
 | Carpeta | Qué contiene |
 |---|---|
-| **`VD - Trackers To Real Implementation/`** | La versión para llevar a tiempo real: `comun.py` (lo compartido), `tracker_propio.py`, `tracker_ucmc.py`, `tracker_bytetrack.py`, `tracker_botsort.py`, `adaptador_ultralytics.py` y `pruebas.py`. Documentación completa en su [README](VD%20-%20Trackers%20To%20Real%20Implementation/README.md) |
-| **`Tracker Notebooks/`** | `tiempo_real_propio`, `tiempo_real_ucmc`, `tiempo_real_bytetrack`, `tiempo_real_botsort`: notebooks **autocontenidos** (mismo código que los `.py`, explicado celda por celda). `demo_tiempo_real`: los 4 trackers importando los `.py` |
+| **`VD - Trackers To Real Implementation/`** | La versión para llevar a tiempo real: `comun.py` (lo compartido), `homo_sort.py` (Homo-Sort v3; `tracker_propio.py` es su histórico), `tracker_ucmc.py`, `tracker_bytetrack.py`, `tracker_botsort.py`, `adaptador_ultralytics.py` y `pruebas.py`. Documentación completa en su [README](VD%20-%20Trackers%20To%20Real%20Implementation/README.md) |
+| **`Tracker Notebooks/`** | `tiempo_real_homo_sort`, `tiempo_real_ucmc`, `tiempo_real_bytetrack`, `tiempo_real_botsort`: notebooks **autocontenidos** (mismo código que los `.py`, explicado celda por celda). `demo_tiempo_real`: los 4 trackers importando los `.py` |
 | **`Historial de desarrollo de trackers/`** | `comparativa_trackers_v5` … `v14.ipynb` y, junto a cada uno, su carpeta de resultados (`comparativa_vXX/`: `resumen_metricas.csv`, métricas y tracks por video, `calibracion_ucmc.json`) |
 
 **Dónde empezar:** el README de `VD - Trackers To Real Implementation/` y los notebooks de `Tracker Notebooks/`.
@@ -45,7 +45,7 @@ Se comparan cuatro trackers alimentados con las **mismas detecciones** (YOLO):
 pip install numpy opencv-python scipy pandas matplotlib ultralytics
 ```
 
-`ultralytics` hace falta para el detector YOLO y para ByteTrack / BoT-SORT. El tracker propio y UCMC solo necesitan `numpy`, `opencv-python` y `scipy`.
+`ultralytics` hace falta para el detector YOLO y para ByteTrack / BoT-SORT. Homo-Sort y UCMC solo necesitan `numpy`, `opencv-python` y `scipy`.
 
 ```bash
 cd "VD - Trackers To Real Implementation" && python pruebas.py      # self-tests: debe terminar en "TODO OK"

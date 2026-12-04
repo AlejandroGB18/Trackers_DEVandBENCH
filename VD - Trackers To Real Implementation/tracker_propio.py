@@ -1,6 +1,11 @@
 """
-tracker_propio.py — TRACKER PROPIO: estabilización con H + Kalman + asociación por IoU (el "propio_kf" de la comparativa)
+tracker_propio.py — HISTÓRICO del tracker propio (v1 → v2/A4 → opciones de diagnóstico C1-C7). El "propio_kf" del benchmark
 =====================================================================================================================
+
+>>> Para usar el tracker, ver homo_sort.py (Homo-Sort v3, congelado en D42). <<<
+Este archivo se conserva sin cambios de comportamiento para reproducir la v1, la v1.1, la v2 y los diagnósticos del
+benchmark (`propio_kf` + `config` en los manifiestos). `ConfigPropio()` es la v1; `ConfigPropio(**HOMO_SORT_V3)` da
+los mismos tracks que homo_sort.py.
 
 Qué lo distingue de ByteTrack:
   ByteTrack predice dónde estará cada objeto con un Kalman de velocidad constante EN LA IMAGEN. Desde un dron eso falla:
@@ -22,7 +27,7 @@ Pipeline de un frame (TrackerPropio.actualizar):
 
 Uso:
     from tracker_propio import TrackerPropio, ConfigPropio
-    tracker = TrackerPropio(fps=30, nombres_clases=detector.names)   # sin cfg = Homo-Sort v3 (HOMO_SORT_V3)
+    tracker = TrackerPropio(fps=30, nombres_clases=detector.names)   # sin cfg = la v1
     tracks = tracker.actualizar(frame_bgr, detecciones_Nx6)
 
 Por qué IoU y no la MMD de UCMCTrack: se probó (v14 y v14b) y fragmentó más en 9 de 10 videos, incluso con la
@@ -72,8 +77,8 @@ class ConfigPropio(Config):
     kf_std_vel: float = 1 / 160    # ruido de velocidad, como fracción de la altura de la caja
 
 
-# Homo-Sort v3 congelado (D42 = A4 de D37 + C2 + C5, elegido en ajuste por D41). Es lo que usa TrackerPropio sin cfg.
-# Los valores por defecto de ConfigPropio siguen siendo los de la v1, para que los manifiestos viejos se reproduzcan.
+# Homo-Sort v3 (D42 = A4 de D37 + C2 + C5) expresado con las opciones de este archivo. Equivale a homo_sort.py
+# (lo comprueba pruebas_benchmark.py::prueba_homo_sort_v3).
 HOMO_SORT_V3 = dict(gate_clase=False, match_iou_debil=0.5, fuse_score=True, confirmar_aparte=True,
                     dedup_iou=0.85, kalman_xywh=True)
 
@@ -189,7 +194,7 @@ class TrackerPropio:
     nombre = "propio_kf"
 
     def __init__(self, fps, cfg=None, nombres_clases=None):
-        self.cfg = cfg or ConfigPropio(**HOMO_SORT_V3)
+        self.cfg = cfg or ConfigPropio()
         self.fps = float(fps)
         self.nombres_clases = dict(nombres_clases or {})
         c = self.cfg
