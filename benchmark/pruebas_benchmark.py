@@ -538,10 +538,36 @@ def prueba_ajuste_y_revision():
           "revisión: categorías, muestra 10 %, M/Q/A/D, acuerdo y calibración")
 
 
+def prueba_homo_sort_v3():
+    """D42: homo_sort.py (Homo-Sort v3) da los mismos tracks que lo medido en D41 (propio_A4_C25 = tracker_propio con
+    HOMO_SORT_V3), y HOMO_SORT_V3 es exactamente la configuración de propio_A4_C25 en diagnostico_v3b.yaml."""
+    from comunes import DIR_TRACKERS, cargar_manifiesto
+    sys.path.insert(0, str(DIR_TRACKERS))
+    from homo_sort import ConfigHomoSort, TrackerHomoSort
+    from tracker_propio import HOMO_SORT_V3, ConfigPropio, TrackerPropio
+    t = next(t for t in cargar_manifiesto("diagnostico_v3b.yaml").trackers
+             if isinstance(t, dict) and t.get("etiqueta") == "propio_A4_C25")
+    assert t["config"] == HOMO_SORT_V3, (t["config"], HOMO_SORT_V3)
+    rng = np.random.default_rng(0)
+    a = TrackerHomoSort(30.0, ConfigHomoSort(use_proposals=False))
+    b = TrackerPropio(30.0, ConfigPropio(use_proposals=False, **HOMO_SORT_V3))
+    for f in range(300):                                                 # detecciones y H aleatorias
+        n = rng.integers(0, 12)
+        x, y, w, h = rng.uniform(0, 900, n), rng.uniform(0, 500, n), rng.uniform(8, 60, n), rng.uniform(8, 60, n)
+        d = np.c_[x, y, x + w, y + h, rng.uniform(0.05, 1, n), rng.integers(0, 3, n)].astype(np.float32)
+        H = np.array([[1 + rng.normal(0, .002), rng.normal(0, .002), rng.normal(0, 3)],
+                      [rng.normal(0, .002), 1, rng.normal(0, 3)], [0, 0, 1]])
+        oa, ob = a.seguir(d, H, True), b.seguir(d, H, True)
+        a.frame += 1; b.frame += 1
+        assert [(t.id, tuple(t.box)) for t in oa] == [(t.id, tuple(t.box)) for t in ob], f
+    print(f"  homo_sort.py == tracker_propio + HOMO_SORT_V3 (300 frames, {a.ids_emitidos} IDs) == propio_A4_C25 de D41")
+
+
 if __name__ == "__main__":
     for p in (prueba_sanidad, prueba_cambio_id, prueba_replicas, prueba_motmetrics, prueba_ignoradas_y_protocolos,
               prueba_moving_con_paneo, prueba_punta_a_punta, prueba_nucleo_equivale,
-              prueba_integracion_barrido_y_evaluacion, prueba_adaptador_uavdt, prueba_detecciones_y_rutas, prueba_ajuste_y_revision):
+              prueba_integracion_barrido_y_evaluacion, prueba_adaptador_uavdt, prueba_detecciones_y_rutas, prueba_ajuste_y_revision,
+              prueba_homo_sort_v3):
         print(p.__name__)
         p()
     print("TODO OK")

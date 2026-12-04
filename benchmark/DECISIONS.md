@@ -362,6 +362,23 @@ contra 68.47 (ΔAssA +1.10 [+0.28, +2.46]). HOTA 61.74 contra 61.05; esta difere
 validación, el AssA empata con BoT-SORT (+0.08 [−0.29, +1.01]). Resultado **optimista** por la fuga de D41.4, y medido
 solo en ajuste y en la Mac. Falta confirmarlo en datos nuevos (D39.7).
 
+## D42 · Homo-Sort v3 (congelado 4) — 2026-12-04
+
+Homo-Sort (`propio_kf`) queda congelado en la configuración que eligió D41: **A4 (D37) + C2 + C5**.
+
+```yaml
+- homo_sort          # equivale a: {nombre: propio_kf, config: {gate_clase: false, match_iou_debil: 0.5, fuse_score: true, confirmar_aparte: true, dedup_iou: 0.85, kalman_xywh: true}}
+```
+
+- **Archivo propio:** `VD - Trackers To Real Implementation/homo_sort.py` (`TrackerHomoSort`, `ConfigHomoSort`) contiene solo la v3, sin opciones de diagnóstico. El notebook `Tracker Notebooks/tiempo_real_homo_sort.ipynb` lleva el mismo código, y `demo_tiempo_real.ipynb` y `pruebas.py` lo usan.
+- **Histórico:** `tracker_propio.py` (v1 → v2/A4 → C1-C7) y `Historial de desarrollo de trackers/tiempo_real_propio.ipynb` quedan sin cambios de comportamiento. `ConfigPropio()` sigue siendo la v1, y `HOMO_SORT_V3` expresa la v3 con sus opciones.
+- **Benchmark:** tracker nuevo `homo_sort` en `correr.py`. `propio_kf` queda para reproducir `v1`, `v1_1`, `v2` y los diagnósticos byte a byte. Un manifiesto futuro usa `- homo_sort`, sin `config`.
+- **Comprobación:**
+  - `homo_sort` sobre las 30 secuencias de ajuste da tracks idénticos byte a byte a `runs/diag_v3b_mac/propio_A4_C25` (Mac).
+  - `pruebas_benchmark.py::prueba_homo_sort_v3` exige que `HOMO_SORT_V3` sea la configuración de `propio_A4_C25` y que `homo_sort.py` dé los mismos tracks que `tracker_propio` con `HOMO_SORT_V3`.
+- **Las demás opciones de v3 (C1, C3, C4, C6, C7) quedan en `tracker_propio.py`, apagadas.** Sirven para diagnósticos futuros.
+- **Cómo se evalúa:** no hay número limpio. Ajuste se usó para elegir, y el test de UAVDT está cerrado (D39.7). La primera medición limpia de la v3 tiene que hacerse en otro conjunto (por ejemplo VisDrone-MOT), junto con BoT-SORT, ByteTrack y UCMC con la misma política.
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |

@@ -3,9 +3,9 @@
 Cada tracker de la comparativa (v9–v14) vive en su propio archivo. Cada uno es una sola clase que se usa igual que las demás. Están pensados para llevarse a otro entorno donde **ya hay un detector**. El tracker recibe el frame y las detecciones, y devuelve los tracks.
 
 ```python
-from tracker_propio import TrackerPropio            # o TrackerUCMC, TrackerByteTrack, TrackerBoTSORT
+from homo_sort import TrackerHomoSort               # o TrackerUCMC, TrackerByteTrack, TrackerBoTSORT
 
-tracker = TrackerPropio(fps=30, nombres_clases={2: "car", 7: "truck"})
+tracker = TrackerHomoSort(fps=30, nombres_clases={2: "car", 7: "truck"})
 for frame in camara:                                # frame BGR a resolución ORIGINAL
     dets = mi_detector(frame)                       # Nx6 [x1, y1, x2, y2, conf, clase], píxeles del frame
     tracks = tracker.actualizar(frame, dets)        # lista de TrackSalida
@@ -22,17 +22,18 @@ Todo es **causal**: cada frame usa solo el actual y los anteriores. No hay pasad
 | Archivo | Qué contiene | Se lleva al otro entorno |
 |---|---|---|
 | `comun.py` | Lo que va **antes y después** del tracker, igual para todos: escala, estabilización (H), entrada de detecciones, `Track`, decisión de movimiento y salida | Siempre |
-| `tracker_propio.py` | **Tracker propio**: estabilización con H + Kalman + IoU (el `propio_kf` de la comparativa) | Si se usa |
+| `homo_sort.py` | **Homo-Sort v3**: estabilización con H + Kalman xywh + IoU (el tracker propio, congelado en D42) | Si se usa |
+| `tracker_propio.py` | Histórico del tracker propio (v1 → v2 → opciones C1-C7), el `propio_kf` del benchmark | No (solo para reproducir el benchmark) |
 | `tracker_ucmc.py` | **UCMCTrack** + **calibración automática en línea** de la cámara | Si se usa |
 | `tracker_bytetrack.py` | ByteTrack de Ultralytics (referencia sin compensación de cámara) | Si se usa (+ `adaptador_ultralytics.py`) |
 | `tracker_botsort.py` | BoT-SORT de Ultralytics con su GMC | Si se usa (+ `adaptador_ultralytics.py`) |
 | `adaptador_ultralytics.py` | Absorbe los cambios de API de Ultralytics entre versiones | Solo con ByteTrack / BoT-SORT |
 | `pruebas.py` | Self-tests de todo: `python pruebas.py` | Recomendado |
-| `../Tracker Notebooks/tiempo_real_*.ipynb` (propio, ucmc, bytetrack, botsort) | Un notebook **autocontenido** por tracker (no importa los `.py`: lleva el mismo código, celda por celda, con su explicación). Pruebas, video, tiempos y, en UCMC, la cámara estimada | No (es para estudiar / probar cada uno) |
+| `../Tracker Notebooks/tiempo_real_*.ipynb` (homo_sort, ucmc, bytetrack, botsort) | Un notebook **autocontenido** por tracker (no importa los `.py`: lleva el mismo código, celda por celda, con su explicación). Pruebas, video, tiempos y, en UCMC, la cámara estimada | No (es para estudiar / probar cada uno) |
 | `../Tracker Notebooks/demo_tiempo_real.ipynb` | Usa estos `.py` (no los copia). Procesa un video frame a frame con YOLO como "detector externo", mide ms por etapa, guarda el video y los tracks en formato MOT | No (es la demo) |
 
 **Dependencias:**
-- `numpy`, `opencv-python` y `scipy` para el propio y UCMC.
+- `numpy`, `opencv-python` y `scipy` para Homo-Sort y UCMC.
 - `ultralytics` solo para ByteTrack y BoT-SORT.
 
 ---
@@ -92,28 +93,45 @@ frame + detecciones
 
 ---
 
-## Tracker propio (`tracker_propio.py`)
+## Homo-Sort v3 (`homo_sort.py`)
 
-La clase principal `TrackerPropio` contiene **la estabilización y el Kalman**. Su `actualizar()` hace los 8 pasos en orden y `seguir()` hace los pasos 4–6:
+Es el tracker propio de la comparativa en su versión congelada (D42 en [`benchmark/DECISIONS.md`](../benchmark/DECISIONS.md)).
+La clase principal `TrackerHomoSort` contiene **la estabilización y el Kalman**. Su `actualizar()` hace los 8 pasos en
+orden y `seguir()` hace los pasos 4–6:
 
 ```
 4. Predicción ... para cada track:
                   historial → frame actual con H                    (para el paso 7)
-                  Kalman    → frame actual con H                     KalmanXYAH.estabilizar   ← ESTABILIZACIÓN
-                  Kalman    → un frame adelante                      KalmanXYAH.predecir      ← movimiento propio
-5. Asociación ... IoU entre la caja PREDICHA y la detección (cajas infladas 3 px), húngaro, clase compatible
-                  ronda 1: detecciones fuertes (≥ 0.35) · ronda 2: débiles (0.10–0.35) con los tracks sobrantes
+                  Kalman    → frame actual con H                     KalmanXYWH.estabilizar   ← ESTABILIZACIÓN
+                  Kalman    → un frame adelante                      KalmanXYWH.predecir      ← movimiento propio
+5. Asociación ... IoU entre la caja PREDICHA y la detección (cajas infladas 3 px), húngaro, SIN compuerta de clase
+                  a) confirmados con detecciones fuertes (IoU × confianza ≥ 0.20)
+                  b) confirmados sin pareja con detecciones débiles (IoU ≥ 0.5)
+                  c) tentativos con las fuertes sobrantes (IoU × confianza ≥ 0.3); un tentativo sin pareja muere
 6. Corrección ... Kalman corrige con la detección (el track guarda la caja filtrada)
                   nacen tracks solo con detecciones fuertes · mueren tras 1 s sin detección
+                  duplicados: un track activo encima de uno perdido (IoU > 0.85) → se queda el más viejo
 ```
 
-**`KalmanXYAH.estabilizar` en una línea:** el centro del track se lleva con la H completa. La velocidad y la covarianza se llevan con su parte lineal `A`, y la altura de la caja se escala por `√|det A|` (zoom o cambio de altura del dron). Así el Kalman solo tiene que explicar lo que el objeto se mueve **por sí mismo**.
+**`KalmanXYWH.estabilizar` en una línea:** el centro del track se lleva con la H completa. La velocidad y la covarianza
+se llevan con su parte lineal `A`, y el ancho, el alto y sus velocidades se escalan por `√|det A|` (zoom o cambio de
+altura del dron). Así el Kalman solo tiene que explicar lo que el objeto se mueve **por sí mismo**. Ancho y alto por
+separado (como BoT-SORT) siguen el cambio de aspecto de un vehículo que gira visto desde arriba.
 
-**Lo que se toca** está en `ConfigPropio`:
-- `match_iou` y `box_pad`.
-- Los ruidos del Kalman son los de ByteTrack y **no** se ajustan con los videos de evaluación.
+**De dónde sale cada pieza:** sin compuerta de clase, ronda débil con IoU 0.5, IoU × confianza y tentativos aparte son
+A4 (D37). La eliminación de duplicados (C2) y el Kalman xywh (C5) se eligieron en D41
+([`docs/cambios-homo-sort-v3.md`](../docs/cambios-homo-sort-v3.md)). En ajuste de UAVDT, la v3 tiene AssA +1.6 sobre A4
+y 147 cambios de identidad contra 366 de BoT-SORT.
 
-> Se probó cambiar el IoU por la MMD de UCMC (v14, v14b). Fragmentó más en 9 de 10 videos, así que el propio se queda con IoU.
+**Lo que se toca** está en `ConfigHomoSort`:
+- `match_iou`, `box_pad`, `match_iou_debil`, `match_iou_tentativo` y `dedup_iou`.
+- Los ruidos del Kalman son los de BoT-SORT y **no** se ajustan con los videos de evaluación.
+
+**Histórico (`tracker_propio.py`).** Las versiones anteriores (v1, v2/A4 y las opciones de diagnóstico C1-C7) siguen
+ahí, sin cambios de comportamiento, porque el benchmark las necesita para reproducir v1, v1.1, v2 y los diagnósticos.
+`ConfigPropio()` es la v1, y `ConfigPropio(**HOMO_SORT_V3)` da los mismos tracks que `homo_sort.py`.
+
+> Se probó cambiar el IoU por la MMD de UCMC (v14, v14b). Fragmentó más en 9 de 10 videos, así que Homo-Sort se queda con IoU.
 
 ---
 
@@ -222,7 +240,7 @@ TrackerUCMC(fps, CamaraUCMC(pitch_respaldo_deg=gimbal), ConfigUCMC(ucmc_calibrar
 2. **Mismos números que la comparativa:** los 4 pipelines se corrieron frame a frame (como en tiempo real) sobre
    3 videos VIGIA: vigia_4 (cenital, OBB), vigia_9 y vigia_10 (oblicuos, COCO). Mismo detector y umbrales que el v13.
 
-   | Video | propio_kf | ByteTrack | BoT-SORT | UCMC (IDs nuevo / v13) | Pitch en línea vs v13 (mediana) | Altura en línea vs v13 |
+   | Video | propio_kf (v1, `tracker_propio.py`) | ByteTrack | BoT-SORT | UCMC (IDs nuevo / v13) | Pitch en línea vs v13 (mediana) | Altura en línea vs v13 |
    |---|---|---|---|---|---|---|
    | vigia_4 | idéntico | idéntico | idéntico | idéntico (13 / 13) | 4.0° vs 3.5° | 100 m vs 100 m |
    | vigia_9 | idéntico | idéntico | idéntico | 808 / 789 | 61.7° vs 61.9° | 44 m vs 51 m |

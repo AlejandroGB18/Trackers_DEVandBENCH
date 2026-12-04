@@ -4,7 +4,7 @@ pruebas.py — Self-tests de todos los trackers. Ejecutar ANTES de usarlos en un
 import cv2
 import numpy as np
 
-import tracker_propio
+import homo_sort
 import tracker_ucmc
 from comun import Config, EntradaDetecciones, Escala, como_array
 
@@ -33,7 +33,7 @@ def prueba_pipeline_completo():
     fondo = cv2.GaussianBlur((rng.random((1200, 4000)) * 255).astype(np.uint8), (7, 7), 0)
     fondo = cv2.cvtColor(fondo, cv2.COLOR_GRAY2BGR)
     W, H = 1920, 1080
-    trackers = {"propio": tracker_propio.TrackerPropio(30.0, nombres_clases={2: "car"}),
+    trackers = {"homo_sort": homo_sort.TrackerHomoSort(30.0, nombres_clases={2: "car"}),
                 "ucmc": tracker_ucmc.TrackerUCMC(30.0, nombres_clases={2: "car"})}
     ultimo = {}
     for f in range(90):
@@ -55,7 +55,7 @@ def prueba_ultralytics():
     try:
         import ultralytics  # noqa: F401
     except ImportError:
-        print("ByteTrack / BoT-SORT: ultralytics no está instalado (no hace falta para el propio ni para UCMC)")
+        print("ByteTrack / BoT-SORT: ultralytics no está instalado (no hace falta para Homo-Sort ni para UCMC)")
         return
     from tracker_botsort import TrackerBoTSORT
     from tracker_bytetrack import TrackerByteTrack
@@ -71,7 +71,7 @@ def prueba_ultralytics():
 
 if __name__ == "__main__":
     prueba_comun()
-    tracker_propio.selftest()
+    homo_sort.selftest()
     tracker_ucmc.selftest()
     prueba_pipeline_completo()
     prueba_ultralytics()

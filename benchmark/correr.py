@@ -26,7 +26,7 @@ import pandas as pd
 
 from comunes import DIR_RUNS, escribir_mot, fps_de, guardar_json, hash_dict, leer_frames, rango_frames, versiones
 
-TRACKERS_DISPONIBLES = ("propio_kf", "ucmc", "bytetrack", "botsort")
+TRACKERS_DISPONIBLES = ("homo_sort", "propio_kf", "ucmc", "bytetrack", "botsort")   # propio_kf: histórico (v1-v2)
 
 
 def _aplicar(cfg, cambios):
@@ -38,10 +38,13 @@ def _aplicar(cfg, cambios):
 
 
 def crear_tracker(nombre, fps, nombres_clases, config_comun=None, config_propia=None, camara_ucmc=None):
-    """Instancia uno de los 4 trackers con use_proposals=False forzado."""
+    """Instancia uno de los trackers con use_proposals=False forzado."""
     comun = {k: v for k, v in (config_comun or {}).items() if k != "conf_entrada"}
     cambios = {**comun, **(config_propia or {}), "use_proposals": False}
-    if nombre == "propio_kf":
+    if nombre == "homo_sort":                       # Homo-Sort v3 congelado (D42)
+        from homo_sort import ConfigHomoSort, TrackerHomoSort
+        return TrackerHomoSort(fps, _aplicar(ConfigHomoSort(), cambios), nombres_clases)
+    if nombre == "propio_kf":                       # histórico: v1, v1.1, v2 y diagnósticos (opciones por config)
         from tracker_propio import ConfigPropio, TrackerPropio
         return TrackerPropio(fps, _aplicar(ConfigPropio(), cambios), nombres_clases)
     if nombre == "ucmc":
