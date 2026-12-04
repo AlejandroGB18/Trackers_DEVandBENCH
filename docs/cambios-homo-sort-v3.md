@@ -180,10 +180,10 @@ encima.
 
 **Contra BoT-SORT, en las 30 secuencias:** IDSW 147 contra 366, y AssA 69.57 contra 68.47 (+1.10 [+0.28, +2.46]).
 
-**Por qué funcionan C2 y C5, y por qué fallan C1 y C3:**
+**Por qué funcionan C2 y C5, y por qué fallan C1 y C3 (hipótesis, no comprobadas track por track):**
 - C2 ataca justo el defecto histórico: los duplicados que terminaban en cambios de identidad.
 - C5 sigue el cambio de tamaño y de aspecto de los vehículos vistos desde el dron.
-- C1 activa más tracks basura, que después compiten con los buenos.
+- C1 activa más tracks basura, que después compiten con los buenos (los IDs emitidos suben de 1 230 a 1 584).
 - C3 deja sin rescate a tracks perdidos que sí eran correctos.
 
 Es una medición **optimista**: C2, C5 y C6 se eligieron después de ver los cambios sueltos (D41.4), y todo es ajuste. La
