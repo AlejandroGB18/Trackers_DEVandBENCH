@@ -538,10 +538,23 @@ def prueba_ajuste_y_revision():
           "revisión: categorías, muestra 10 %, M/Q/A/D, acuerdo y calibración")
 
 
+def prueba_homo_sort_v3():
+    """D42: lo congelado (HOMO_SORT_V3, el default sin cfg) es exactamente lo que D41 midió como propio_A4_C25."""
+    from comunes import DIR_TRACKERS, cargar_manifiesto
+    sys.path.insert(0, str(DIR_TRACKERS))
+    from tracker_propio import HOMO_SORT_V3, TrackerPropio
+    t = next(t for t in cargar_manifiesto("diagnostico_v3b.yaml").trackers
+             if isinstance(t, dict) and t.get("etiqueta") == "propio_A4_C25")
+    assert t["config"] == HOMO_SORT_V3, (t["config"], HOMO_SORT_V3)
+    c = TrackerPropio(30.0).cfg
+    assert all(getattr(c, k) == v for k, v in HOMO_SORT_V3.items())
+
+
 if __name__ == "__main__":
     for p in (prueba_sanidad, prueba_cambio_id, prueba_replicas, prueba_motmetrics, prueba_ignoradas_y_protocolos,
               prueba_moving_con_paneo, prueba_punta_a_punta, prueba_nucleo_equivale,
-              prueba_integracion_barrido_y_evaluacion, prueba_adaptador_uavdt, prueba_detecciones_y_rutas, prueba_ajuste_y_revision):
+              prueba_integracion_barrido_y_evaluacion, prueba_adaptador_uavdt, prueba_detecciones_y_rutas, prueba_ajuste_y_revision,
+              prueba_homo_sort_v3):
         print(p.__name__)
         p()
     print("TODO OK")

@@ -362,6 +362,20 @@ contra 68.47 (ΔAssA +1.10 [+0.28, +2.46]). HOTA 61.74 contra 61.05; esta difere
 validación, el AssA empata con BoT-SORT (+0.08 [−0.29, +1.01]). Resultado **optimista** por la fuga de D41.4, y medido
 solo en ajuste y en la Mac. Falta confirmarlo en datos nuevos (D39.7).
 
+## D42 · Homo-Sort v3 (congelado 4) — 2026-12-04
+
+Homo-Sort (`propio_kf`) queda congelado en la configuración que eligió D41: **A4 (D37) + C2 + C5**.
+
+```yaml
+- {nombre: propio_kf, config: {gate_clase: false, match_iou_debil: 0.5, fuse_score: true, confirmar_aparte: true, dedup_iou: 0.85, kalman_xywh: true}}
+```
+
+- **Sistema real:** `tracker_propio.HOMO_SORT_V3` guarda esa configuración, y `TrackerPropio(fps)` sin `cfg` la usa.
+- **Benchmark:** el manifiesto tiene que escribir la configuración, como en D37. `ConfigPropio()` y `correr.py` siguen partiendo de los valores por defecto de la v1, para que `v1`, `v1_1`, `v2` y los diagnósticos se reproduzcan byte a byte.
+- **Comprobación:** `pruebas_benchmark.py::prueba_homo_sort_v3` exige que `HOMO_SORT_V3` sea idéntico a la configuración de `propio_A4_C25` en `diagnostico_v3b.yaml` (lo que se midió) y que sea el default sin `cfg`.
+- **Las demás opciones de v3 (C1, C3, C4, C6, C7) quedan en el código, apagadas.** Sirven para diagnósticos futuros.
+- **Cómo se evalúa:** no hay número limpio. Ajuste se usó para elegir, y el test de UAVDT está cerrado (D39.7). La primera medición limpia de la v3 tiene que hacerse en otro conjunto (por ejemplo VisDrone-MOT), junto con BoT-SORT, ByteTrack y UCMC con la misma política.
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |

@@ -109,6 +109,22 @@ La clase principal `TrackerPropio` contiene **la estabilización y el Kalman**. 
 
 **`KalmanXYAH.estabilizar` en una línea:** el centro del track se lleva con la H completa. La velocidad y la covarianza se llevan con su parte lineal `A`, y la altura de la caja se escala por `√|det A|` (zoom o cambio de altura del dron). Así el Kalman solo tiene que explicar lo que el objeto se mueve **por sí mismo**.
 
+**Configuración: Homo-Sort v3** (congelada en D42, [`benchmark/DECISIONS.md`](../benchmark/DECISIONS.md)). `TrackerPropio(fps)` sin `cfg` usa `HOMO_SORT_V3`:
+
+```python
+HOMO_SORT_V3 = dict(gate_clase=False, match_iou_debil=0.5, fuse_score=True, confirmar_aparte=True,  # A4 (D37)
+                    dedup_iou=0.85, kalman_xywh=True)                                              # + C2 + C5 (D41)
+```
+
+Sobre el diagrama de arriba, que es la v1, la v3 cambia cuatro cosas:
+- La asociación no exige la misma clase.
+- Los tracks tentativos van aparte.
+- Se borran los duplicados entre un track activo y uno perdido (IoU > 0.85).
+- El Kalman usa (x, y, w, h) (`KalmanXYWH`) en vez de `KalmanXYAH`.
+
+En ajuste de UAVDT, la v3 tiene AssA +1.6 sobre A4, y 147 cambios de identidad contra 366 de BoT-SORT
+([`docs/cambios-homo-sort-v3.md`](../docs/cambios-homo-sort-v3.md) §5). `ConfigPropio()` a secas sigue siendo la v1.
+
 **Lo que se toca** está en `ConfigPropio`:
 - `match_iou` y `box_pad`.
 - Los ruidos del Kalman son los de ByteTrack y **no** se ajustan con los videos de evaluación.

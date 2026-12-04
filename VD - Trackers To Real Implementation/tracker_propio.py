@@ -22,7 +22,7 @@ Pipeline de un frame (TrackerPropio.actualizar):
 
 Uso:
     from tracker_propio import TrackerPropio, ConfigPropio
-    tracker = TrackerPropio(fps=30, nombres_clases=detector.names)
+    tracker = TrackerPropio(fps=30, nombres_clases=detector.names)   # sin cfg = Homo-Sort v3 (HOMO_SORT_V3)
     tracks = tracker.actualizar(frame_bgr, detecciones_Nx6)
 
 Por qué IoU y no la MMD de UCMCTrack: se probó (v14 y v14b) y fragmentó más en 9 de 10 videos, incluso con la
@@ -70,6 +70,12 @@ class ConfigPropio(Config):
     # [KALMAN] valores por defecto de ByteTrack/BoT-SORT. NO ajustarlos con los videos de evaluación
     kf_std_pos: float = 1 / 20     # ruido de posición, como fracción de la altura de la caja
     kf_std_vel: float = 1 / 160    # ruido de velocidad, como fracción de la altura de la caja
+
+
+# Homo-Sort v3 congelado (D42 = A4 de D37 + C2 + C5, elegido en ajuste por D41). Es lo que usa TrackerPropio sin cfg.
+# Los valores por defecto de ConfigPropio siguen siendo los de la v1, para que los manifiestos viejos se reproduzcan.
+HOMO_SORT_V3 = dict(gate_clase=False, match_iou_debil=0.5, fuse_score=True, confirmar_aparte=True,
+                    dedup_iou=0.85, kalman_xywh=True)
 
 
 # ======================================================================
@@ -183,7 +189,7 @@ class TrackerPropio:
     nombre = "propio_kf"
 
     def __init__(self, fps, cfg=None, nombres_clases=None):
-        self.cfg = cfg or ConfigPropio()
+        self.cfg = cfg or ConfigPropio(**HOMO_SORT_V3)
         self.fps = float(fps)
         self.nombres_clases = dict(nombres_clases or {})
         c = self.cfg
