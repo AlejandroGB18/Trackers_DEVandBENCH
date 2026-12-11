@@ -1,0 +1,1373 @@
+{
+  "run": "v3_det1024",
+  "semilla": 0,
+  "trackers": [
+    {
+      "nombre": "homo_sort",
+      "etiqueta": "homo_sort",
+      "config": {},
+      "camara": {},
+      "uso_gt": "no",
+      "en_ranking": true
+    },
+    {
+      "nombre": "bytetrack",
+      "etiqueta": "bytetrack",
+      "config": {},
+      "camara": {},
+      "uso_gt": "no",
+      "en_ranking": true
+    },
+    {
+      "nombre": "botsort",
+      "etiqueta": "botsort",
+      "config": {},
+      "camara": {},
+      "uso_gt": "no",
+      "en_ranking": true
+    },
+    {
+      "nombre": "ucmc",
+      "etiqueta": "ucmc_grupo_train",
+      "seleccion": "runs/v1_ajuste/barrido/seleccion.csv",
+      "version": "grupo_train",
+      "config": {},
+      "camara": {},
+      "uso_gt": "train",
+      "en_ranking": true
+    },
+    {
+      "nombre": "ucmc",
+      "etiqueta": "ucmc",
+      "en_ranking": false,
+      "config": {},
+      "camara": {},
+      "uso_gt": "no"
+    },
+    {
+      "nombre": "ucmc",
+      "etiqueta": "ucmc_oraculo_seq",
+      "seleccion": "runs/v1_ajuste/barrido/seleccion.csv",
+      "version": "oraculo_seq",
+      "config": {},
+      "camara": {},
+      "uso_gt": "test",
+      "en_ranking": false
+    },
+    {
+      "nombre": "propio_kf",
+      "etiqueta": "propio_kf_v2",
+      "config": {
+        "gate_clase": false,
+        "match_iou_debil": 0.5,
+        "fuse_score": true,
+        "confirmar_aparte": true
+      },
+      "en_ranking": false,
+      "camara": {},
+      "uso_gt": "no"
+    }
+  ],
+  "config_comun": {
+    "conf_entrada": 0.05,
+    "conf_high": 0.2,
+    "conf_low": 0.05,
+    "max_miss_sec": 1.0,
+    "min_hits": 4,
+    "parallax_filter": false
+  },
+  "versiones": {
+    "python": "3.13.9",
+    "numpy": "2.3.5",
+    "opencv": "5.0.0",
+    "pandas": "3.1.0",
+    "plataforma": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+    "git": "8dba3ac94915f00282ef263f66285708736e964f+cambios",
+    "ultralytics": "8.4.192",
+    "trackeval": "1.3.0",
+    "scipy": "1.16.3"
+  },
+  "secuencias": {
+    "M0203": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "0b3a281880aebd6c3dc3f07ab23e61e8da620dcd4eee4dc9e9b1c7a733d06202",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1007
+        ]
+      },
+      "rango": [
+        1,
+        1007
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 0
+      },
+      "ms_mediana": {
+        "homo_sort": 15.087416861206293,
+        "bytetrack": 15.09804092347622,
+        "botsort": 17.44391629472375,
+        "ucmc_grupo_train": 15.000083018094301,
+        "ucmc": 15.115166082978249,
+        "ucmc_oraculo_seq": 15.01674996688962,
+        "propio_kf_v2": 14.970291871577501
+      },
+      "split": "test"
+    },
+    "M0205": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "a2e7d4478f27b677a08d6bf979a3e74fe38dc1831fb35e5995122b78909147dd",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          646
+        ]
+      },
+      "rango": [
+        1,
+        646
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 17.220000503584743,
+        "bytetrack": 17.20189582556486,
+        "botsort": 19.894728902727365,
+        "ucmc_grupo_train": 17.38443737849593,
+        "ucmc": 17.560000764206052,
+        "ucmc_oraculo_seq": 17.404062673449516,
+        "propio_kf_v2": 17.098937183618546
+      },
+      "split": "test"
+    },
+    "M0208": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "a24acbdd6ff5f45f44f8d811c861c386a017b9a573ecdf92ab2572687b1c801d",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          265
+        ]
+      },
+      "rango": [
+        1,
+        265
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 18.02858291193843,
+        "bytetrack": 17.930124886333942,
+        "botsort": 20.816416945308447,
+        "ucmc_grupo_train": 17.82641699537635,
+        "ucmc": 17.982791177928448,
+        "ucmc_oraculo_seq": 17.957458272576332,
+        "propio_kf_v2": 17.856374848634005
+      },
+      "split": "test"
+    },
+    "M0209": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "91e49c20d1a45891171df46021f4503a49c390c39985efd792507e96657097f8",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1576
+        ]
+      },
+      "rango": [
+        1,
+        1576
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 21.30008302628994,
+        "bytetrack": 21.27112541347742,
+        "botsort": 24.160250555723906,
+        "ucmc_grupo_train": 21.291583543643355,
+        "ucmc": 21.425270941108465,
+        "ucmc_oraculo_seq": 21.29222941584885,
+        "propio_kf_v2": 21.140645956620574
+      },
+      "split": "test"
+    },
+    "M0403": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "2f355b66b27451b0906511bb39e52b890b55c1bbfdf241021305421ca82632c8",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          514
+        ]
+      },
+      "rango": [
+        1,
+        514
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 30.17979208379984,
+        "bytetrack": 29.578103916719556,
+        "botsort": 32.62783330865204,
+        "ucmc_grupo_train": 29.459416633471847,
+        "ucmc": 29.991667019203305,
+        "ucmc_oraculo_seq": 29.384624678641558,
+        "propio_kf_v2": 30.03683313727379
+      },
+      "split": "test"
+    },
+    "M0601": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "1d5269674fa590e193b7341c604b7bccb90f7d5f6c653c3a8a1037fd50801cfa",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          319
+        ]
+      },
+      "rango": [
+        1,
+        319
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 25.44833393767476,
+        "bytetrack": 24.479249957948923,
+        "botsort": 27.81716687604785,
+        "ucmc_grupo_train": 25.49991710111499,
+        "ucmc": 25.87200002744794,
+        "ucmc_oraculo_seq": 25.729625020176172,
+        "propio_kf_v2": 25.372666772454977
+      },
+      "split": "test"
+    },
+    "M0602": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "35258c4034eee19bd8c39e702ab1832557c9d1287eba030aa8b7569882955991",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          480
+        ]
+      },
+      "rango": [
+        1,
+        480
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 22.689666133373976,
+        "bytetrack": 21.998312324285507,
+        "botsort": 24.912854423746467,
+        "ucmc_grupo_train": 22.61652098968625,
+        "ucmc": 22.85364526323974,
+        "ucmc_oraculo_seq": 22.574686678126454,
+        "propio_kf_v2": 22.49662554822862
+      },
+      "split": "test"
+    },
+    "M0606": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "913cc7308b3ad26b936be6fbec2b20dc04bb74d10deffedcc8c04fe0f16ac9db",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1374
+        ]
+      },
+      "rango": [
+        1,
+        1374
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 27.594187762588263,
+        "bytetrack": 27.30585401877761,
+        "botsort": 30.455583706498146,
+        "ucmc_grupo_train": 27.712291572242975,
+        "ucmc": 28.136895271018147,
+        "ucmc_oraculo_seq": 27.65860385261476,
+        "propio_kf_v2": 27.29314542375505
+      },
+      "split": "test"
+    },
+    "M0701": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "1a75eb6b6352c2aad791eee8b344442882562d9e56988d933ed42d0769e4d571",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1308
+        ]
+      },
+      "rango": [
+        1,
+        1308
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 0
+      },
+      "ms_mediana": {
+        "homo_sort": 47.796270810067654,
+        "bytetrack": 45.3085417393595,
+        "botsort": 50.39768759161234,
+        "ucmc_grupo_train": 47.09122981876135,
+        "ucmc": 48.15756203606725,
+        "ucmc_oraculo_seq": 47.03714605420828,
+        "propio_kf_v2": 47.146520810201764
+      },
+      "split": "test"
+    },
+    "M0801": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "c638e082d007f0f23921b4b27f7da375fcfc1c30c570910961fe0bba2805f86d",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          298
+        ]
+      },
+      "rango": [
+        1,
+        298
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 0
+      },
+      "ms_mediana": {
+        "homo_sort": 36.04614571668208,
+        "bytetrack": 36.0214791726321,
+        "botsort": 41.94104135967791,
+        "ucmc_grupo_train": 36.019062623381615,
+        "ucmc": 35.84033343940973,
+        "ucmc_oraculo_seq": 35.53072875365615,
+        "propio_kf_v2": 35.62660422176123
+      },
+      "split": "test"
+    },
+    "M0802": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "ab0e79a83fd15826d3c26066b3e584f44d26bb132e207eb15a083094b676fce2",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1101
+        ]
+      },
+      "rango": [
+        1,
+        1101
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 28.20045780390501,
+        "bytetrack": 27.114334050565958,
+        "botsort": 30.736458022147417,
+        "ucmc_grupo_train": 28.34449987858534,
+        "ucmc": 28.87758333235979,
+        "ucmc_oraculo_seq": 28.28491711989045,
+        "propio_kf_v2": 27.773750014603138
+      },
+      "split": "test"
+    },
+    "M1001": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "7b6d23775afd2d790e9abf898866a8249fa2e4ac44257ee38f2fb41eca40e3fa",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1859
+        ]
+      },
+      "rango": [
+        1,
+        1859
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 24.118249770253897,
+        "bytetrack": 23.561083246022463,
+        "botsort": 26.893124915659428,
+        "ucmc_grupo_train": 24.01604177430272,
+        "ucmc": 24.368916638195515,
+        "ucmc_oraculo_seq": 24.03729222714901,
+        "propio_kf_v2": 23.832667153328657
+      },
+      "split": "test"
+    },
+    "M1004": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "9312a68c870c13e7f41ebeb5bb492ebed26152ea483efed64d4d1a7a4cd2ba21",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          269
+        ]
+      },
+      "rango": [
+        1,
+        269
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 17.85875018686056,
+        "bytetrack": 17.682834062725306,
+        "botsort": 21.12124999985099,
+        "ucmc_grupo_train": 17.87916710600257,
+        "ucmc": 17.78937503695488,
+        "ucmc_oraculo_seq": 17.7435833029449,
+        "propio_kf_v2": 17.45754200965166
+      },
+      "split": "test"
+    },
+    "M1007": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "d206da49bf2a7786f9361f601146131e8ec349d67e2c51c8692177f63f4eda7d",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          659
+        ]
+      },
+      "rango": [
+        1,
+        659
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 20.687959156930447,
+        "bytetrack": 20.45079180970788,
+        "botsort": 23.249542340636253,
+        "ucmc_grupo_train": 20.63904097303748,
+        "ucmc": 20.934458822011948,
+        "ucmc_oraculo_seq": 20.505249965935946,
+        "propio_kf_v2": 20.399791188538074
+      },
+      "split": "test"
+    },
+    "M1009": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "0d2bd4653684c50e2b234e6a09eb6406a1df67596b68b6b42ce3f0c2fd096d2b",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          604
+        ]
+      },
+      "rango": [
+        1,
+        604
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 0
+      },
+      "ms_mediana": {
+        "homo_sort": 19.111146219074726,
+        "bytetrack": 18.86158366687596,
+        "botsort": 21.621354389935732,
+        "ucmc_grupo_train": 18.77843728289008,
+        "ucmc": 18.93402053974569,
+        "ucmc_oraculo_seq": 18.673083279281855,
+        "propio_kf_v2": 18.869854044169188
+      },
+      "split": "test"
+    },
+    "M1101": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "84046209855b443c6e5763a55bf1b45cf2c19f12b01cfa62554a2f758a763b72",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          864
+        ]
+      },
+      "rango": [
+        1,
+        864
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 22.706333314999938,
+        "bytetrack": 21.92760445177555,
+        "botsort": 24.94825073517859,
+        "ucmc_grupo_train": 22.81206240877509,
+        "ucmc": 23.131874855607748,
+        "ucmc_oraculo_seq": 22.69464614801109,
+        "propio_kf_v2": 22.451937897130847
+      },
+      "split": "test"
+    },
+    "M1301": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "4b9ffc103fbd9ae326e30bb4b93fa542625c348106cbf1399df551f211e078c0",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1182
+        ]
+      },
+      "rango": [
+        1,
+        1182
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 27.267604134976864,
+        "bytetrack": 26.730687357485294,
+        "botsort": 30.100791482254863,
+        "ucmc_grupo_train": 27.155208168551326,
+        "ucmc": 27.537479531019926,
+        "ucmc_oraculo_seq": 27.111500035971403,
+        "propio_kf_v2": 26.878458447754383
+      },
+      "split": "test"
+    },
+    "M1302": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "be439870819c2d4634ffea40ebfebd440e67ba0174d762c87a68959106f2bb5c",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          719
+        ]
+      },
+      "rango": [
+        1,
+        719
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 25.205958168953657,
+        "bytetrack": 24.767708033323288,
+        "botsort": 28.143166098743677,
+        "ucmc_grupo_train": 25.190833024680614,
+        "ucmc": 25.422458071261644,
+        "ucmc_oraculo_seq": 25.118709076195955,
+        "propio_kf_v2": 25.06945887580514
+      },
+      "split": "test"
+    },
+    "M1303": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "bf2f7ea1d36ca1dcf8a2f79c86ca0084adc9a6b313cae5dab19a6c69a3e171ab",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          445
+        ]
+      },
+      "rango": [
+        1,
+        445
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 25.126374792307615,
+        "bytetrack": 24.539292324334383,
+        "botsort": 27.82137505710125,
+        "ucmc_grupo_train": 25.10279230773449,
+        "ucmc": 25.21745814010501,
+        "ucmc_oraculo_seq": 24.944957811385393,
+        "propio_kf_v2": 24.890000000596046
+      },
+      "split": "test"
+    },
+    "M1401": {
+      "detector": "yolo8x_1024",
+      "firma_detecciones": {
+        "origen": "archivo",
+        "txt_sha256": "a719090eaee9d7ffcdc24bd2d3cb96e5e543895c48ad37fbbf886478f1239cb5",
+        "firma_externa": {
+          "pesos": "yolo8x_best.pt",
+          "arquitectura": "yolo",
+          "pesos_sha256": "bb32e761d0e57c6fff1dded779b00eb1d45cd24eb09c90d685fe088c081778d9",
+          "imgsz": 1024,
+          "conf": 0.05,
+          "iou": 0.7,
+          "nombres_clases": {
+            "0": "car",
+            "1": "truck",
+            "2": "van",
+            "3": "bus",
+            "4": "freight car"
+          },
+          "train_args": {
+            "model": "yolov8x.pt",
+            "data": "/home/udlap/Documents/Bruno_y_sus_cosas/Datasets/Vigia_rgb_original_COCOAndYoloFixed/dataset.yaml",
+            "epochs": 100,
+            "imgsz": 640
+          },
+          "dispositivo": "0",
+          "versiones": {
+            "python": "3.12.16",
+            "numpy": "2.3.5",
+            "opencv": "5.1.0",
+            "pandas": "3.1.1",
+            "plataforma": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+            "git": "90d2d8bf996e3e858d82f71996b76c0f9fb1962c",
+            "ultralytics": "8.4.192",
+            "trackeval": "1.3.0",
+            "scipy": "1.18.1"
+          }
+        },
+        "clases": [],
+        "rango": [
+          1,
+          1050
+        ]
+      },
+      "rango": [
+        1,
+        1050
+      ],
+      "fps": 30.0,
+      "ucmc": {
+        "hfov_deg": 74,
+        "pitch_respaldo_deg": 45
+      },
+      "ms_mediana": {
+        "homo_sort": 23.125666892156005,
+        "bytetrack": 23.03000004030764,
+        "botsort": 26.402333518490195,
+        "ucmc_grupo_train": 23.331062169745564,
+        "ucmc": 23.40914588421583,
+        "ucmc_oraculo_seq": 23.26916647143662,
+        "propio_kf_v2": 22.953354520723224
+      },
+      "split": "test"
+    }
+  },
+  "hash_config": "4e7759efaf94"
+}
