@@ -22,9 +22,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RANKING = ["propio_kf", "bytetrack", "botsort", "ucmc_grupo_train"]
+RANKING = ["homo_sort", "propio_kf", "bytetrack", "botsort", "ucmc_grupo_train"]
 # Slots 1–4 de la paleta categórica de referencia (validada en orden adyacente); color = tracker, no posición
-COLOR = {"propio_kf": "#2a78d6", "bytetrack": "#eb6834", "botsort": "#1baf7a", "ucmc_grupo_train": "#eda100"}
+COLOR = {"homo_sort": "#2a78d6", "propio_kf": "#2a78d6", "bytetrack": "#eb6834", "botsort": "#1baf7a", "ucmc_grupo_train": "#eda100"}
 GRIS = "#898781"
 TINTA, TINTA2, REJILLA, EJE, FONDO = "#0b0b0b", "#52514e", "#e1e0d9", "#c3c2b7", "#fcfcfb"
 ORDEN_TRAMOS = ["bajo", "medio", "alto", "estacionario", "suave", "rapido", "H_no_fiable"]

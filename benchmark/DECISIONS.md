@@ -379,6 +379,33 @@ Homo-Sort (`propio_kf`) queda congelado en la configuración que eligió D41: **
 - **Las demás opciones de v3 (C1, C3, C4, C6, C7) quedan en `tracker_propio.py`, apagadas.** Sirven para diagnósticos futuros.
 - **Cómo se evalúa:** no hay número limpio. Ajuste se usó para elegir, y el test de UAVDT está cerrado (D39.7). La primera medición limpia de la v3 tiene que hacerse en otro conjunto (por ejemplo VisDrone-MOT), junto con BoT-SORT, ByteTrack y UCMC con la misma política.
 
+## D43 · v3 en test de UAVDT, declarada sesgada — fijada 2026-12-11, antes de correrla
+
+**Excepción a D39.7, decidida por el usuario.** No hay acceso al laboratorio ni a VisDrone-MOT, y se quiere un número
+de Homo-Sort v3 comparable con la v2. Se mide en el mismo test de UAVDT, sabiendo que no es una medición limpia.
+VisDrone-MOT queda para la v4, en el laboratorio. Manifiesto: `benchmark/v3.yaml`.
+
+| # | Regla |
+|---|---|
+| D43.1 | **Cuarta corrida sobre el test de UAVDT, declarada sesgada.** El test ya se vio en v1, v1.1 y v2, y la línea de cambios que llevó a la v3 empezó con un diagnóstico motivado por test (D36). Ningún resultado de la v3 sirve para decir que Homo-Sort es mejor que otro tracker: solo puede mostrar si la ventaja vista en ajuste (D41.6) también aparece aquí. La afirmación limpia queda para la v4 |
+| D43.2 | **Cambios respecto a la v2, y solo estos:** `homo_sort` (D42) entra al ranking en lugar de `propio_kf` (A4). **Igual que la v2:** las mismas detecciones (las de `runs/v2` y `runs/v2_det1024`, traídas del laboratorio; los 40 `.txt` de test coinciden por sha256 con los `run.json` de la v2), umbrales (D32.1), tramos (D32.3), cámara de UCMC (D32.4), GT (D33), `moving` (D34), filtro de paralaje apagado (D39.1), métricas y bootstrap (D28) |
+| D43.3 | **Corre en la Mac, con todos los trackers otra vez.** Mac y Linux no dan tracks idénticos byte a byte (D40.5), así que no se mezclan salidas de las dos máquinas. **Control:** ByteTrack, BoT-SORT, las 3 versiones de UCMC y `propio_kf_v2` (A4 otra vez) tienen que dar las mismas métricas combinadas que en `runs/v2`: diferencia ≤ 0.05 en HOTA, DetA, AssA e IDF1. Si alguno falla, no se analiza hasta revisar |
+| D43.4 | **Ranking:** `homo_sort`, ByteTrack, BoT-SORT y `ucmc_grupo_train`. Fuera del ranking: `propio_kf_v2` y `ucmc` como referencias, y `ucmc_oraculo_seq` como cota |
+| D43.5 | **Comparaciones pareadas (bootstrap por secuencia, protocolo `todos`):** `homo_sort` contra `propio_kf_v2` (lo que cambió de v2 a v3) y contra BoT-SORT (el mejor de la v2 en HOTA). P1 y P2 igual que en la v2 |
+| D43.6 | **Configuración secundaria:** el mismo manifiesto con `--detector yolo8x_1024`, en el run `v3_det1024`, con el mismo control contra `runs/v2_det1024`. Solo análisis de sensibilidad |
+| D43.7 | **Reporte:** `docs/resultados-v3.md`, con v2 y v3 lado a lado y la etiqueta **sesgado** en cada tabla de test. Después de la v3 el test de UAVDT vuelve a quedar cerrado |
+
+### D43.8 · Resultado de la v3 — 2026-12-11 (Mac, runs `v3` y `v3_det1024`)
+
+**D43.3 pasó:** los 6 trackers que no cambian repiten las métricas combinadas de la v2 (diferencia máxima 0.001, a 640
+y a 1024). Homo-Sort v3: HOTA 43.41, AssA 56.47, IDF1 56.94, IDSW 130. Contra la v2 (A4): HOTA +1.03 [+0.49, +1.89],
+AssA +1.93 [+0.76, +3.83], IDSW 506 → 130. **Contra BoT-SORT gana en HOTA (+0.87 [+0.36, +1.42]), AssA (+0.81
+[+0.13, +1.70]) e IDF1 (+1.64 [+0.91, +2.38])**; a 1024, HOTA +1.32 [+0.45, +2.16]. P1: el que menos AssA pierde con ego
+alto (−4.0), con diferencia confirmada solo contra BoT-SORT. P2 sin cambios. Resultado **sesgado** (D43.1): confirma
+en el test ya visto la ventaja de ajuste, pero la afirmación limpia queda para la v4 (VisDrone-MOT). El test de UAVDT
+vuelve a quedar cerrado. `reporte.py` ahora incluye `homo_sort` en el ranking. Detalle:
+[`docs/resultados-v3.md`](../docs/resultados-v3.md).
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
