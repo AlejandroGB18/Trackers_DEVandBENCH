@@ -563,11 +563,24 @@ def prueba_homo_sort_v3():
     print(f"  homo_sort.py == tracker_propio + HOMO_SORT_V3 (300 frames, {a.ids_emitidos} IDs) == propio_A4_C25 de D41")
 
 
+def prueba_homo_sort_v35():
+    """D49: HOMO_SORT_V35 es exactamente la configuración de propio_v3_C10a2 de D48 (diagnostico_v35.yaml), y es la v3
+    con una sola diferencia: gracia_tentativo = 2."""
+    from comunes import DIR_TRACKERS, cargar_manifiesto
+    sys.path.insert(0, str(DIR_TRACKERS))
+    from tracker_propio import HOMO_SORT_V3, HOMO_SORT_V35
+    t = next(t for t in cargar_manifiesto("diagnostico_v35.yaml").trackers
+             if isinstance(t, dict) and t.get("etiqueta") == "propio_v3_C10a2")
+    assert t["config"] == HOMO_SORT_V35, (t["config"], HOMO_SORT_V35)
+    assert {k: v for k, v in HOMO_SORT_V35.items() if HOMO_SORT_V3.get(k) != v} == {"gracia_tentativo": 2}
+    print("  HOMO_SORT_V35 == propio_v3_C10a2 de D48 == HOMO_SORT_V3 + gracia_tentativo 2")
+
+
 if __name__ == "__main__":
     for p in (prueba_sanidad, prueba_cambio_id, prueba_replicas, prueba_motmetrics, prueba_ignoradas_y_protocolos,
               prueba_moving_con_paneo, prueba_punta_a_punta, prueba_nucleo_equivale,
               prueba_integracion_barrido_y_evaluacion, prueba_adaptador_uavdt, prueba_detecciones_y_rutas, prueba_ajuste_y_revision,
-              prueba_homo_sort_v3):
+              prueba_homo_sort_v3, prueba_homo_sort_v35):
         print(p.__name__)
         p()
     print("TODO OK")

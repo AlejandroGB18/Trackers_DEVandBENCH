@@ -72,6 +72,9 @@ class ConfigPropio(Config):
     kalman_xywh: bool = False      # C5: estado (x, y, w, h) con ruido ∝ w en x y ∝ h en y (BoT-SORT §3.1)
     nsa: bool = False              # C6: ruido de la medida × (1 − conf) (StrongSORT §III-B)
     recuperacion_oc: bool = False  # C7: OCR + ORU de OC-SORT (§3.2, §4.1-4.2), en coordenadas estabilizadas con H
+    # [v3.5 · C10] D48: tentativos que toleran huecos (detecciones que parpadean). 0 = apagado (muere al primer fallo)
+    gracia_tentativo: int = 0      # C10a: frames seguidos sin pareja que sobrevive un tentativo
+    ventana_tentativo: int = 0     # C10b: un tentativo sobrevive sin pareja mientras tenga ≤ ventana frames de vida
     # [KALMAN] valores por defecto de ByteTrack/BoT-SORT. NO ajustarlos con los videos de evaluación
     kf_std_pos: float = 1 / 20     # ruido de posición, como fracción de la altura de la caja
     kf_std_vel: float = 1 / 160    # ruido de velocidad, como fracción de la altura de la caja
@@ -81,6 +84,10 @@ class ConfigPropio(Config):
 # (lo comprueba pruebas_benchmark.py::prueba_homo_sort_v3).
 HOMO_SORT_V3 = dict(gate_clase=False, match_iou_debil=0.5, fuse_score=True, confirmar_aparte=True,
                     dedup_iou=0.85, kalman_xywh=True)
+
+# Homo-Sort v3.5 (D49 = v3 + C10a2 de D48): un tentativo sobrevive hasta 2 frames sin pareja. Congelada como
+# alternativa robusta al parpadeo del detector; la versión principal sigue siendo la v3 (homo_sort.py).
+HOMO_SORT_V35 = dict(HOMO_SORT_V3, gracia_tentativo=2)
 
 
 # ======================================================================
@@ -284,7 +291,11 @@ class TrackerPropio:
                 self._corregir(tentativos[i], libres[j])
             con_det |= {tentativos[i].id for i, _ in pares3}
             det_libres = [det_libres[j] for j in libres3]
-            muertos = {t.id for t in tentativos if t.id not in con_det}  # un no confirmado sin pareja muere ya
+            sin_pareja = [t for t in tentativos if t.id not in con_det]
+            if c.ventana_tentativo:                                      # C10b: muere al pasar la ventana de vida
+                muertos = {t.id for t in sin_pareja if self.frame - t.first + 1 > c.ventana_tentativo}
+            else:                                                        # C10a: muere al pasar la gracia (0 = ya)
+                muertos = {t.id for t in sin_pareja if t.miss + 1 > c.gracia_tentativo}
         else:
             muertos = set()
         for t in self.tracks:
@@ -424,6 +435,14 @@ def selftest_v3():
     # C1: el detector falla en el 3.er frame de un vehículo nuevo. A4 lo mata (tentativo) y renace con otro ID
     dets = [caja(100), caja(101), vacio] + [caja(103 + f) for f in range(10)]
     assert correr({}, dets).ids_emitidos == 2 and correr({"activar_hits": 2}, dets).ids_emitidos == 1, "C1"
+    # C10 (D48): el mismo hueco. Con gracia 1 o ventana 6 el tentativo sobrevive y confirma con 4 detecciones (1 ID);
+    # con dos huecos seguidos, gracia 1 no alcanza pero gracia 2 sí; un tentativo con huecos largos muere al pasar la ventana
+    assert correr({"gracia_tentativo": 1}, dets).ids_emitidos == 1, "C10a"
+    assert correr({"ventana_tentativo": 6}, dets).ids_emitidos == 1, "C10b"
+    dets2 = [caja(100), caja(101), vacio, vacio] + [caja(104 + f) for f in range(10)]
+    assert correr({"gracia_tentativo": 1}, dets2).ids_emitidos == 2 and correr({"gracia_tentativo": 2}, dets2).ids_emitidos == 1, "C10a2"
+    dets3 = [caja(100), vacio, vacio, caja(103), vacio, vacio, caja(106), vacio, caja(108)] + [caja(109 + f) for f in range(5)]
+    assert correr({"ventana_tentativo": 6}, dets3).ids_emitidos > 1, "C10b ventana"
     # C2: un perdido viejo y un activo nuevo encima del mismo vehículo → queda el viejo
     trk = TrackerPropio(30.0, ConfigPropio(**A4, dedup_iou=0.85))
     viejo, nuevo = trk._nuevo(caja(100)[0]), trk._nuevo(caja(101)[0])

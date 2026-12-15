@@ -514,6 +514,178 @@ para nada**. Test-dev de VisDrone queda cerrado (D44.11). Detalle: [`docs/result
 mantiene en números absolutos, contado sobre las 14. Las excluidas no entran a `v4.yaml`; `adaptadores/visdrone.py` las
 filtra con `MIN_TRACKS = 5`.
 
+## D45 · Diagnóstico: ¿la ventaja de Homo-Sort viene de los duplicados del detector? — fijada 2026-12-15, antes de correrlo
+
+**Por qué.** `docs/investigacion-v4-lectura-detector.md` encontró que el NMS del detector es por clase: el mismo auto
+sale como `car` y como `truck`, y el 14.5 % de las detecciones de test-dev tiene una gemela con IoU > 0.7. El dedup de
+Homo-Sort v3 (C2) borra tracks duplicados; si parte de su ventaja sobre BoT-SORT (D44.17) es limpiar ese defecto del
+detector y no tracking, la ventaja debería achicarse con detecciones sin duplicados.
+
+| # | Regla |
+|---|---|
+| D45.1 | **Solo VisDrone val** (las 6 secuencias de ajuste de `v4.yaml`). Test-dev está cerrado (D44.11). Es un diagnóstico: no cambia el detector oficial ni el resultado de la v4 |
+| D45.2 | **Detecciones sin duplicados:** las mismas de `detecciones_visdrone/yolo8x`, con un NMS sin clase añadido (greedy por confianza, IoU 0.7, el mismo umbral del detector), en `detecciones_visdrone/yolo8x_agn` (`analisis/nms_agnostico.py`). Como el NMS por clase ya quitó lo que la misma clase cubre, aplicarlo después equivale a NMS sin clase desde el principio |
+| D45.3 | **Corrida:** los mismos 6 trackers de `v4.yaml` y la misma configuración, run `v4_val_agn`, contra `v4_val` (ya corrido en D44.16) |
+| D45.4 | **Lectura:** se compara ΔHOTA y ΔAssA (Homo-Sort − BoT-SORT, pareado por secuencia) con y sin duplicados. Con 6 secuencias los IC son anchos: se lee el **cambio del delta**, no la significancia. Si el delta de HOTA baja más de la mitad, la conclusión de D44.17 queda en duda y hay que revisar la v4 con este NMS; si baja menos, se anota como matiz |
+
+### D45.5 · Resultado — 2026-12-15 (Mac, runs `v4_val` y `v4_val_agn`, `analisis/nms_d45.py`)
+
+El NMS sin clase quita entre 0.4 % y 24.6 % de las detecciones por secuencia de val.
+
+| Homo-Sort v3 contra… | ΔHOTA original → sin duplicados | ΔAssA original → sin duplicados |
+|---|---|---|
+| BoT-SORT | +1.45 [+0.55, +2.88] → **+1.41 [+0.40, +3.01]** | +3.87 → +3.69 |
+| v2 (A4, sin dedup) | +2.21 [+0.96, +3.20] → +1.46 [+0.29, +2.75] | +4.51 → +1.97 [−0.42, +3.21] |
+
+- **La ventaja sobre BoT-SORT casi no cambia** (−3 % del delta de HOTA): por la regla D45.4 es un matiz, y la
+  conclusión de D44.17 se sostiene. Homo-Sort v3 y BoT-SORT dan prácticamente lo mismo con y sin duplicados (35.21 →
+  35.18 y 33.48 → 33.36 de HOTA medio): los dos ya los manejaban.
+- **Los que sí sufrían los duplicados** son los trackers sin dedup: la v2 (A4) sube de 33.18 a 33.87 de HOTA (AssA
+  51.9 → 55.5, IDSW 88 → 24) y UCMC por grupo de 34.84 a **36.13** (AssA 49.1 → 53.2). Con detecciones sin
+  duplicados, UCMC queda por encima de Homo-Sort en val (36.13 contra 35.18). Así que parte de la mejora de la v3 sobre
+  la v2 era limpiar duplicados del detector (C2), y el empate de HOTA con UCMC en la v4 probablemente esconde una
+  desventaja que los duplicados le causaban a UCMC.
+- **Consecuencia:** usar NMS sin clase en el detector oficial es una mejora de la tubería para la siguiente versión
+  (v5), no un cambio a la v4. Con 6 secuencias los IC son anchos: es un diagnóstico, no una conclusión.
+
+## D46 · Diagnóstico: ¿los umbrales de confianza de UAVDT afectaron la v4? — 2026-12-15 (solo val)
+
+Detalle y regla de lectura (escrita en el documento antes de correr): [`docs/investigacion-umbrales-v4.md`](../docs/investigacion-umbrales-v4.md).
+Script `analisis/umbrales_d46.py`; manifiestos `diagnostico_v4_umbrales*.yaml` (copias de `v4.yaml` que solo cambian
+`conf_high`); runs `v4_val_umbrales*`. La repetición con 0.20 reproduce `v4_val` byte a byte.
+
+- **Recalibrado en val con la regla D21/D32.1:** `conf_high` = `conf_low` = 0.05. El máximo de F1 cae en el piso de la
+  caché, así que la regla queda en un punto degenerado y **desaparece la segunda ronda de asociación**.
+- **Homo-Sort − BoT-SORT (ΔHOTA, val):** 0.05 → **+0.33** [+0.02, +0.57]; 0.10 → +1.28; 0.20 (oficial) → +1.45;
+  0.30 → +1.19; 0.50 → +1.25. ΔAssA positivo con IC > 0 en todos los puntos. El signo no cambia nunca.
+- **Veredicto por la regla:** con los umbrales recalibrados la ventaja en HOTA cae a menos de la mitad, así que la
+  conclusión de D44.17 queda **condicionada a asociar en dos rondas** (`conf_high` > `conf_low`); con dos rondas
+  (0.10–0.50) se mantiene entre el 82 y el 100 % de la oficial.
+- **Mecanismo (código):** Homo-Sort, BoT-SORT y ByteTrack solo aceptan una pareja en la primera ronda si
+  IoU × confianza ≥ 0.2; UCMC no usa la confianza para asociar, y bajar `conf_high` lo favorece: contra UCMC por
+  grupo el ΔHOTA pasa de +0.58 (0.20) a −1.48 (0.05). Contra ByteTrack la ventaja es robusta (+3.9 a +5.3).
+- Ningún umbral sube el HOTA de Homo-Sort por encima del oficial: los umbrales no explican el HOTA bajo de la v4.
+  Para una v5, la regla D21 debe exigir `conf_high` > `conf_low` o calibrar de otra forma.
+
+## D47 · Diagnóstico: detector perfecto y detector simulado — fijada 2026-12-15, antes de correrlo (solo val)
+
+**Pregunta.** ¿Cuánto HOTA se puede ganar con un mejor detector, y Homo-Sort sigue ganando cuando la detección es buena?
+
+| # | Regla |
+|---|---|
+| D47.1 | **Solo VisDrone val** (6 secuencias de ajuste de `v4.yaml`), mismos trackers y configuración de la v4. Manifiesto `diagnostico_v4_oraculo.yaml`; detecciones generadas por `analisis/detector_oraculo.py` |
+| D47.2 | **Detector perfecto (`gt100`):** cada caja de vehículo del GT corregido es una detección con confianza 1.0. Sin regiones ignoradas ni distractores |
+| D47.3 | **Detector simulado (`gt75`, `gt50`, `gt25`):** del mismo GT se conserva al azar el 75, 50 o 25 % de las cajas (independiente por caja, semilla 0), con el centro desplazado y el tamaño escalado con ruido normal de σ = 5 % del lado. Confianza 1.0. No imita falsos positivos: mide solo cuánto pesa el recall |
+| D47.4 | **Lectura:** (a) el techo es el HOTA de cada tracker con `gt100`; (b) la curva HOTA contra recall de `gt25`→`gt100` dice cuánto rinde cada punto de recall; (c) se compara Homo-Sort − BoT-SORT en cada nivel. Si con `gt100` o `gt75` la ventaja cambia de signo, la conclusión de la v4 vale solo para detectores débiles. Con 6 secuencias se lee la dirección, no la significancia |
+
+### D47.5 · Resultado — 2026-12-15 (Mac, runs `v4_val_gt25` … `v4_val_gt100`, `analisis/oraculo_d47.py`)
+
+| HOTA medio en val | real (yolo8x) | gt25 | gt50 | gt75 | gt100 |
+|---|---|---|---|---|---|
+| Homo-Sort v3 | 35.21 | 8.99 | 34.11 | 59.36 | **95.36** |
+| BoT-SORT | 33.48 | 16.11 | 39.35 | 61.40 | 94.41 |
+| UCMC por grupo | 34.84 | 12.48 | 36.19 | 56.99 | 92.57 |
+| ByteTrack | 29.06 | 11.97 | 31.50 | 52.22 | 83.62 |
+
+- **Techo:** con detección perfecta Homo-Sort llega a 95.4 de HOTA (LocA 97.5) y sigue ganando a BoT-SORT (+0.96
+  [+0.57, +1.51], 6/6), a UCMC (+2.63) y a ByteTrack (+9.78). Casi toda la distancia hasta 100 es del detector.
+- **Por la letra de D47.4 la regla se dispara:** con `gt75` Homo-Sort pierde contra BoT-SORT (−1.99 [−4.17, −0.07]),
+  y también con `gt50` (−5.03) y `gt25` (−6.53).
+- **Pero el detector simulado no se parece al real en lo que importa.** Los fallos del detector real son persistentes:
+  P(detectado en t | detectado en t−1) = **0.92** con recall 0.27; en la simulación son independientes por frame (0.25
+  en `gt25`, 0.51 en `gt50`). Con detecciones que parpadean, Homo-Sort saca muy poco de lo que recibe (DetRe 6.8 con
+  `gt25` contra 16.4 de BoT-SORT) y la v2 (A4) se comporta igual (8.77 de HOTA), así que viene del diseño previo a la
+  v3 (confirmación de tracks), no de C2/C5 — hipótesis no medida.
+- **Lectura:** la conclusión de D44.17 se sostiene con el detector real y con el perfecto; no se sostiene con
+  detecciones que parpadean al azar. **Homo-Sort es más frágil que BoT-SORT ante el parpadeo**, y eso importa si un
+  detector futuro es más inestable frame a frame. Para cerrar la duda falta simular fallos persistentes (caída de
+  Markov con P(d|d) ≈ 0.92 y el recall de cada nivel) antes de dar por buena la curva.
+
+### D47.6 · Detector simulado con fallos persistentes — fijada 2026-12-15, antes de correrlo (solo val)
+
+| # | Regla |
+|---|---|
+| D47.6.1 | **Fallos persistentes (`gtm75`, `gtm50`, `gtm25`):** para cada track del GT, una cadena de Markov de dos estados (detectado / perdido) a lo largo de sus frames, con P(detectado en t \| detectado en t−1) = **0.92** (lo medido en el detector real, D47.5) y P(detectado \| perdido) elegida para que el recall estacionario sea 75, 50 o 25 %. Primer frame: detectado con probabilidad igual al recall. Mismo ruido de caja (σ = 5 %), confianza 1.0, semilla 0, sin falsos positivos |
+| D47.6.2 | **Comprobación antes de correr:** en las cajas generadas, el recall y P(d\|d) tienen que quedar a ±0.03 de lo pedido |
+| D47.6.3 | **Lectura (la misma de D47.4):** si con `gtm75` la ventaja de Homo-Sort sobre BoT-SORT cambia de signo, su ventaja depende de detectores débiles; si no, la pérdida de D47.5 se atribuye al parpadeo y no a la cantidad de detección. Se lee la dirección, no la significancia |
+
+### D47.7 · Resultado — 2026-12-15 (Mac, runs `v4_val_gtm25` … `gtm75`, `analisis/oraculo_d47.py`)
+
+Comprobación D47.6.2 pasada: recall 0.772 / 0.518 / 0.264 y P(d\|d) 0.923 / 0.920 / 0.922.
+
+| HOTA medio en val | gtm25 | gtm50 | gtm75 | gt100 |
+|---|---|---|---|---|
+| Homo-Sort v3 | 21.08 | 38.84 | 63.73 | 95.36 |
+| BoT-SORT | 20.22 | 38.71 | 63.11 | 94.41 |
+| UCMC por grupo | 18.94 | 36.13 | 58.07 | 92.57 |
+| ByteTrack | 18.43 | 32.62 | 52.23 | 83.62 |
+
+- **Con fallos persistentes Homo-Sort no pierde contra BoT-SORT en ningún nivel:** ΔHOTA +0.68 (gtm25), +0.22
+  (gtm50), +0.55 (gtm75), con IC que incluyen 0; con `gt100`, +0.96 [+0.57, +1.51]. Contra UCMC y ByteTrack gana en
+  todos los niveles con IC > 0.
+- **Veredicto por D47.6.3:** el signo no cambia con `gtm75`, así que la derrota de D47.5 se atribuye al **parpadeo**,
+  no a la cantidad de detección. La ventaja de Homo-Sort no depende de tener un detector débil; sobre BoT-SORT se
+  achica a un empate cuando la detección mejora de forma realista, y vuelve a ser clara con detección perfecta.
+- **Curva HOTA contra recall (fallos persistentes):** ~21 → ~39 → ~64 → ~95 para recall 25 → 50 → 75 → 100 %. El
+  detector real da 35 de HOTA con recall 27 %: sus fallos se concentran en casos difíciles (vehículos chicos y
+  secuencias enteras), no se reparten parejo como en la simulación, así que la curva sirve como orden de magnitud.
+- **Consecuencia para el detector:** cada 25 puntos de recall (con fallos persistentes) valen del orden de +20 a +30
+  de HOTA, mucho más que cualquier cambio de tracker medido. Entrenar el detector es la palanca principal.
+
+## D48 · Homo-Sort v3.5: tentativos que toleran huecos — fijada 2026-12-15, antes de correrla
+
+**Por qué (D47.5, D47.7).** Con detecciones que parpadean, Homo-Sort casi no confirma tracks: un tentativo necesita
+`min_hits` = 4 detecciones y **muere al primer frame sin pareja** (`homo_sort.py` l. 218). Con parpadeo al 25 %, 4
+seguidas salen ~0.25³ ≈ 1.6 % de las veces; BoT-SORT confirma con 2 seguidas. Confirmar antes (C1, `activar_hits` 2)
+ya se probó en D40 y empeoró (ΔHOTA −0.79, IDSW 403 → 1 033): se mantiene la exigencia de 4 detecciones y solo se
+toleran huecos.
+
+| # | Regla |
+|---|---|
+| D48.1 | **Candidatos, sobre `HOMO_SORT_V3`:** `v3` (control); **C10a1** `gracia_tentativo=1` (un tentativo sobrevive 1 frame sin pareja); **C10a2** `gracia_tentativo=2`; **C10b** `ventana_tentativo=6` (un tentativo sobrevive sin pareja mientras tenga ≤ 6 frames de vida; si no llegó a 4 detecciones, muere). Las detecciones no se reinician al fallar, así que "4 detecciones" pasa a poder ser con huecos. Opciones nuevas en `tracker_propio.py`, apagadas por defecto; `homo_sort.py` no se toca hasta elegir |
+| D48.2 | **Control:** `propio_kf` con `HOMO_SORT_V3` tiene que dar tracks idénticos byte a byte a `homo_sort` en todas las corridas de esta ablación. Si no, no se analiza |
+| D48.3 | **Datos (todos de desarrollo; ningún test):** (a) ajuste de UAVDT, 30 secuencias con la partición de D40.1 (20 desarrollo, 10 validación), detector real yolo8x_640; (b) val de VisDrone (6), con el detector real y con los simulados de D47: `gt25` y `gt50` (parpadeo) y `gtm50` (fallos persistentes) |
+| D48.4 | **Regla de elección (desarrollo de UAVDT + val de VisDrone), ΔHOTA contra `v3`, IC 95 % pareado (D28):** un candidato es **válido** si (i) en desarrollo de UAVDT y (ii) en val de VisDrone con el detector real **no es significativamente peor** (IC superior ≥ 0), (iii) en `gtm50` tampoco, y (iv) **mejora con parpadeo**: ΔHOTA > 0 con IC inferior > 0 en `gt50`. Entre los válidos gana el de mayor ΔHOTA en `gt50`; si dos quedan a menos de 0.3, el más simple (C10a1 < C10a2 < C10b). Si ninguno es válido, Homo-Sort se queda en la v3 |
+| D48.5 | **Confirmación:** en validación de UAVDT (las 10 de D40.1) el elegido no puede ser significativamente peor que `v3` en HOTA. Si confirma, se congela como **Homo-Sort v3.5** en otra decisión (D49), igual que D42 |
+| D48.6 | **Alcance:** es desarrollo. Un número limpio de la v3.5 necesita un test nuevo (por ejemplo VisDrone-MOT train partido por video, con la revisión de fuga de D44.6); los dos tests usados están cerrados |
+
+### D48.7 · Resultado — 2026-12-15 (Mac, runs `diag_v35_uavdt` y `diag_v35_vis_*`, `analisis/v35_d48.py`)
+
+**Control D48.2 pasado:** `propio_v3` = `homo_sort` byte a byte en las 6 corridas (20 + 10 + 4 × 6 secuencias).
+
+| ΔHOTA contra la v3 | UAVDT desarrollo | UAVDT validación | VisDrone real | VisDrone `gtm50` | VisDrone `gt50` | VisDrone `gt25` |
+|---|---|---|---|---|---|---|
+| C10a1 (gracia 1) | −0.01 | −0.01 | +0.16 | +0.03 | +4.49 | +4.37 |
+| **C10a2 (gracia 2)** | **−0.00 [−0.07, +0.10]** | **+0.03 [−0.04, +0.23]** | **+0.32 [+0.01, +0.71]** | +0.05 | **+5.33 [+3.87, +6.88]** | +5.95 |
+| C10b (ventana 6) | +0.00 | +0.02 | +0.20 | +0.05 | +5.04 | +5.83 |
+| *Referencia:* BoT-SORT | −0.98 | +0.01 | −1.45 | −0.22 | +5.03 | +6.53 |
+
+- **Los tres candidatos son válidos; por D48.4 gana C10a2** (mayor ΔHOTA en `gt50`; C10b queda a 0.29 pero es menos
+  simple). **D48.5 confirma** en validación de UAVDT (+0.03 [−0.04, +0.23]).
+- **Lo que gana:** con parpadeo, Homo-Sort pasa de perder contra BoT-SORT a igualarlo o superarlo (`gt50`: 39.68 contra
+  39.35); con el detector real y con fallos persistentes no cambia casi nada (UAVDT ±0.1, VisDrone +0.3).
+- **Lo que cuesta (no lo mide la regla, que es en HOTA):** con el detector real de VisDrone el **AssA baja −1.15
+  [−2.46, −0.33]** y suben las cajas de salida (FP 1 316 → 1 440); en UAVDT los cambios de etiqueta suben 147 → 162
+  (AssA −0.07, sin diferencia significativa). C10a2 cambia un poco de asociación por detección: confirma más tracks,
+  algunos falsos o partidos.
+- **Pendiente de decidir (D49):** congelar C10a2 como Homo-Sort v3.5 según D48.5, sabiendo el costo en AssA. Sin test
+  limpio nuevo, la v3.5 no tiene número reportable (D48.6).
+
+## D49 · Homo-Sort v3.5 congelada como alternativa; la v3 sigue siendo la principal — 2026-12-15
+
+Decisión del usuario tras D48.7: **se congela C10a2 como Homo-Sort v3.5, pero el trabajo sigue sobre la v3**, que es
+más estable en asociación con el detector actual (con la v3.5, el AssA en VisDrone real baja −1.15 y los IDSW de UAVDT
+suben 147 → 162).
+
+- **v3.5 = v3 + `gracia_tentativo` 2** (un tentativo sobrevive hasta 2 frames sin pareja). Queda como la constante
+  `HOMO_SORT_V35` en `tracker_propio.py`; en un manifiesto: `{nombre: propio_kf, config: <HOMO_SORT_V35>}`.
+  `pruebas_benchmark.py::prueba_homo_sort_v35` exige que sea exactamente `propio_v3_C10a2` de D48 y que solo difiera
+  de la v3 en esa opción.
+- **No cambia:** `homo_sort.py`, los notebooks y el tracker `homo_sort` del benchmark siguen siendo la v3 (D42). La
+  prueba de D42 sigue pasando: el código nuevo de C10, apagado, deja la v3 idéntica.
+- **Cuándo retomarla:** si un detector futuro resulta inestable frame a frame (parpadeo), la v3.5 es la candidata a
+  reemplazar a la v3. Necesitaría un test limpio nuevo para reportarla (D48.6).
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
