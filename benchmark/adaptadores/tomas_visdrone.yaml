@@ -1,0 +1,30 @@
+# D44.4: toma de cada secuencia de VisDrone2019-MOT (val y test-dev), etiquetada mirando SOLO el primer frame,
+# antes de que existan detecciones. Grupos de D24: cenital (vista vertical), oblicua_baja (dron bajo, vehículos
+# grandes, horizonte cercano) y oblicua_alta (dron alto, vista larga de la calle). Propuesta del 2026-12-11.
+# Marcadas con "dudosa": la frontera entre baja y alta no es clara en el primer frame.
+# val (ajuste)
+uav0000086_00000_v: oblicua_baja
+uav0000117_02622_v: oblicua_baja   # dudosa
+uav0000137_00458_v: oblicua_alta
+uav0000182_00000_v: oblicua_alta
+uav0000268_05773_v: oblicua_baja
+uav0000305_00000_v: cenital
+uav0000339_00001_v: oblicua_baja   # dudosa
+# test-dev (test)
+uav0000009_03358_v: oblicua_baja
+uav0000073_00600_v: oblicua_baja
+uav0000073_04464_v: oblicua_baja
+uav0000077_00720_v: oblicua_baja
+uav0000088_00290_v: oblicua_baja
+uav0000119_02301_v: oblicua_alta   # dudosa
+uav0000120_04775_v: oblicua_baja
+uav0000161_00000_v: oblicua_alta
+uav0000188_00000_v: oblicua_alta
+uav0000201_00000_v: oblicua_alta
+uav0000249_00001_v: oblicua_alta
+uav0000249_02688_v: oblicua_alta
+uav0000297_00000_v: oblicua_baja
+uav0000297_02761_v: oblicua_baja
+uav0000306_00230_v: oblicua_alta   # dudosa
+uav0000355_00001_v: oblicua_alta
+uav0000370_00001_v: oblicua_baja   # dudosa
