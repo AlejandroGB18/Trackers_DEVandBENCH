@@ -172,6 +172,27 @@ def entradas_manifiesto(resumen, tomas, detector, prefijo="VisDrone"):
     return out
 
 
+SEL_UAVDT, MAN_UAVDT = "runs/v1_ajuste/barrido/seleccion.csv", "v3.yaml"
+SEL_V4 = "runs/v4_seleccion/seleccion.csv"
+
+
+def seleccion_por_grupo(entradas, sel_uavdt=SEL_UAVDT, man_uavdt=MAN_UAVDT, destino=SEL_V4):
+    """D44.2/D44.4: cada secuencia de VisDrone toma la cámara `grupo_train` que UAVDT eligió para su grupo de vuelo."""
+    s = pd.read_csv(sel_uavdt)
+    s = s[s.version == "grupo_train"]
+    grupo = {x["nombre"]: x["grupo"] for x in yaml.safe_load(open(man_uavdt))["secuencias"]}
+    s = s.assign(grupo=s.secuencia.map(grupo))
+    cols = ["pitch", "altura", "hfov", "punto", "aspecto"]
+    if (s.groupby("grupo")[cols].nunique() > 1).any().any():
+        raise ValueError(f"{sel_uavdt}: grupo_train no es una sola cámara por grupo")
+    cam = s.drop_duplicates("grupo").set_index("grupo")
+    filas = [dict(secuencia=e["nombre"], version="grupo_train", uso_gt="train", valido=True,
+                  **{c: cam.loc[e["grupo"], c] for c in cols}, HOTA_barrido=np.nan) for e in entradas]
+    Path(destino).parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(filas).to_csv(destino, index=False)
+    return len(filas)
+
+
 def preparar(raiz, verbose=True, correcciones=CORRECCIONES):
     corr = yaml.safe_load(Path(correcciones).read_text(encoding="utf-8")) if correcciones and Path(correcciones).exists() else {}
     seqs = secuencias(raiz)
@@ -239,8 +260,10 @@ def main():
     resumen = preparar(raiz)
     if a.yaml:
         tomas = yaml.safe_load(TOMAS.read_text(encoding="utf-8")) if TOMAS.exists() else {}
-        n = escribir_secuencias(a.yaml, entradas_manifiesto(resumen, tomas, a.detector))
+        entradas = entradas_manifiesto(resumen, tomas, a.detector)
+        n = escribir_secuencias(a.yaml, entradas)
         print(f"[visdrone] {n} secuencias → {a.yaml}")
+        print(f"[visdrone] cámara de UCMC por grupo para {seleccion_por_grupo(entradas)} secuencias → {SEL_V4}")
 
 
 if __name__ == "__main__":

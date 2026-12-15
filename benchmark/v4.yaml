@@ -3,7 +3,8 @@
 #   1. Datos: VisDrone2019-MOT val (split ajuste, solo comprobar la tubería) y test-dev (split test, una sola vez).
 #   2. Detecciones nuevas del laboratorio en detecciones_visdrone/ (mismos pesos y parámetros, D44.7).
 #   3. clases_distractoras: [2] (tricycle y awning-tricycle, D44.3).
-#   4. Sin las secuencias con menos de 5 tracks de vehículo (D44.12) ni las que excluya la fuga (D44.6).
+#   4. ucmc_grupo_train lee runs/v4_seleccion/seleccion.csv (la cámara de UAVDT por grupo); sin ucmc_oraculo_seq (D44.15).
+#   5. Sin las secuencias con menos de 5 tracks de vehículo (D44.12) ni las que excluya la fuga (D44.6).
 # Trackers, config_comun, umbrales, tramos de ego, moving y cámara de UCMC: iguales que la v3 (D44.2).
 #
 # Rutas relativas a `datos_raiz`; en el laboratorio se sobrescribe con la variable de entorno BENCH_DATOS.
@@ -24,10 +25,9 @@ trackers:                                # ranking = una entrada por tracker (D2
   - homo_sort                            # D42: Homo-Sort v3 (A4 + C2 + C5)
   - bytetrack
   - botsort
-  - {nombre: ucmc, etiqueta: ucmc_grupo_train, seleccion: runs/v1_ajuste/barrido/seleccion.csv, version: grupo_train}
+  - {nombre: ucmc, etiqueta: ucmc_grupo_train, seleccion: runs/v4_seleccion/seleccion.csv, version: grupo_train}   # D44.15: la cámara de UAVDT de su grupo
   # fuera del ranking:
   - {nombre: ucmc, etiqueta: ucmc, en_ranking: false}                       # referencia: calibración automática
-  - {nombre: ucmc, etiqueta: ucmc_oraculo_seq, seleccion: runs/v1_ajuste/barrido/seleccion.csv, version: oraculo_seq}
   - {nombre: propio_kf, etiqueta: propio_kf_v2, config: {gate_clase: false, match_iou_debil: 0.5, fuse_score: true, confirmar_aparte: true}, en_ranking: false}   # D43.3: la v2 (A4) otra vez
 
 config_comun:                            # los 4 con defaults (D22); umbrales del detector: CONGELADO 1 (D21, D32)
