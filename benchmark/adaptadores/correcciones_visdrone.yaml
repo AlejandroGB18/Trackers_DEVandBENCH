@@ -1,0 +1,29 @@
+# D44.13: correcciones al GT oficial de VisDrone2019-MOT (test-dev), encontradas en la revisión de moving (D44.5).
+# Solo tracks de vehículo, con los ids originales del GT. Las aplica adaptadores/visdrone.py al escribir gt.txt y,
+# con el mismo mapa (frame, id viejo) → id nuevo, a moving.csv.
+#   partir:     {track, desde}  los frames ≥ desde pasan a un id nuevo (otro vehículo con el mismo id)
+#   aislar:     {track, frame}  solo ese frame pasa a un id nuevo (una caja de otro objeto)
+#   unir:       {track, en}     el track toma el id `en` (es el mismo vehículo)
+#   a_ignorada: [ids]           los tracks pasan a región ignorada (no son vehículos)
+uav0000009_03358_v:
+  partir: [{track: 51, desde: 153}]
+  aislar: [{track: 52, frame: 86}, {track: 53, frame: 86}, {track: 54, frame: 87}]
+uav0000077_00720_v:
+  partir: [{track: 84, desde: 322}]
+  aislar: [{track: 57, frame: 725}, {track: 22, frame: 254}]
+uav0000119_02301_v:
+  partir: [{track: 20, desde: 41}]          # frames 1-40 son de otro objeto
+uav0000120_04775_v:
+  aislar: [{track: 135, frame: 238}, {track: 145, frame: 275}, {track: 147, frame: 805}]
+uav0000249_00001_v:
+  partir: [{track: 97, desde: 322}]
+uav0000249_02688_v:
+  a_ignorada: [66, 88]                       # personas, no coches
+uav0000297_00000_v:
+  unir: [{track: 58, en: 51}]
+uav0000297_02761_v:
+  partir: [{track: 113, desde: 373}]
+uav0000306_00230_v:
+  partir: [{track: 99, desde: 334}]         # reportado en f420; reaparece en f334 tras un hueco desde f100 en otra parte de la calle
+uav0000355_00001_v:
+  partir: [{track: 25, desde: 322}]         # último frame

@@ -406,6 +406,68 @@ en el test ya visto la ventaja de ajuste, pero la afirmación limpia queda para 
 vuelve a quedar cerrado. `reporte.py` ahora incluye `homo_sort` en el ranking. Detalle:
 [`docs/resultados-v3.md`](../docs/resultados-v3.md).
 
+## D44 · v4 en VisDrone2019-MOT, el primer test limpio de Homo-Sort v3 — fijada 2026-12-11, antes de descargar el test
+
+**Por qué.** El test de UAVDT está cerrado (D39.7) y la v3 sobre él es sesgada (D43.1). La v4 mide, en datos que nadie
+ha visto, si lo elegido en UAVDT se transfiere. Todo se fija antes de descargar test-dev. Guía de la visita al
+laboratorio: [`docs/guia-laboratorio-v4.md`](../docs/guia-laboratorio-v4.md). Manifiesto: `benchmark/v4.yaml`
+(lo genera el conversor, D44.3).
+
+| # | Regla |
+|---|---|
+| D44.1 | **Splits.** **test-dev (17 secuencias) es el test**: se corre una sola vez y no se mira ningún resultado suyo antes de la corrida oficial. **val (7) es el ajuste**, solo para comprobar la tubería y medir el DetA del detector; no decide nada. train no se usa. Si el número de secuencias de test-dev no es 17 al descargar, se anota el número real y sigue |
+| D44.2 | **Todo congelado desde UAVDT:** Homo-Sort v3 (D42), los demás trackers con sus defaults (D22), detector yolo8x_640 (D38.8), umbrales conf_high 0.20 y conf_low 0.05 (D32.1), `config_comun` de la v3, tramos de ego (D32.3), selección de cámara de UCMC por grupo (D32.4), criterio de `moving` (D34), métricas y bootstrap (D28). Nada se recalibra en VisDrone |
+| D44.3 | **Conversor** `benchmark/adaptadores/visdrone.py` → `gt_benchmark/<seq>/gt.txt` y las secuencias de `v4.yaml`. Clases de VisDrone (verificar los ids en el toolkit oficial al descargar): **evaluado `vehicle`** = car (4), van (5), truck (6), bus (9), fusionados (D7); **ignoradas por área** (clase 0 del harness, D8) = región ignorada (0), others (11) y toda caja del GT con score = 0 (verificar el significado del campo en el toolkit); **distractores** = tricycle (7) y awning-tricycle (8); **fuera del GT** = pedestrian (1), people (2), bicycle (3), motor (10). fps: el de la documentación oficial; si no lo da, 30 y se anota. **Comprobación, solo en val:** cajas por clase antes y después de convertir, y 3 frames dibujados con el GT |
+| D44.4 | **Toma por secuencia** (cenital, oblicua alta u oblicua baja), etiquetada a mano mirando **solo el primer frame**, para las 24 secuencias de val y test-dev, antes de que existan detecciones. `ucmc_grupo_train` reutiliza la selección de cámara de UAVDT para ese grupo |
+| D44.5 | **`moving` para P2** con el flujo de UAVDT (`bench.py moving` + revisión a mano, D34), en test-dev, antes de que existan salidas de trackers. Solo usa el GT |
+| D44.6 | **Fuga del detector.** En el laboratorio, antes de detectar: hash perceptual de 64 bits de las imágenes de entrenamiento de `yolo8x_best.pt` contra todos los frames de val y test-dev. Coincidencia = distancia de Hamming ≤ 6. Una secuencia de test-dev con al menos un frame coincidente **se excluye**. Si se excluyen más de 4 de 17, la v4 se detiene y se reabre la decisión del detector. Los frames coincidentes de val se reportan solo como dato. Script: `benchmark/analisis/fuga_detector.py` (con `--prueba` como auto-comprobación) |
+| D44.7 | **Dónde corre.** Mac: descarga, conversor, toma y `moving`. Laboratorio, una visita: fuga (D44.6) y detecciones a 640 y 1024 (`detectar_lab.py`, mismos pesos, mismo sha256). Mac: trackers, evaluación y análisis (D43.3 mostró que la Mac reproduce las métricas del laboratorio; los 4 trackers corren en la misma máquina) |
+| D44.8 | **Orden:** (1) D44 escrita; (2) GT preparado (D44.3–D44.5); (3) laboratorio: fuga y luego detecciones; (4) ensayo completo en val, que permite ver números pero no decidir; (5) test-dev, una vez. Un error de tubería encontrado en val se arregla y se anota como enmienda D44.x, sin tocar ninguna perilla de los trackers |
+| D44.9 | **Ranking:** `homo_sort`, ByteTrack, BoT-SORT y `ucmc_grupo_train`. Fuera del ranking: `propio_kf_v2` (A4) y `ucmc` como referencias, y `ucmc_oraculo_seq` como cota |
+| D44.10 | **Hipótesis principal, declarada:** Homo-Sort v3 contra BoT-SORT en HOTA y en AssA, IC 95 % pareado por secuencia, yolo8x_640, protocolo `todos`. **Confirma** si los dos intervalos excluyen el 0 a favor de Homo-Sort; si alguno incluye el 0, no confirma. **Secundarias** (no cambian la conclusión principal): contra ByteTrack y UCMC, P1, P2 y la configuración a 1024 (`v4_det1024`, fuera del ranking, como en D38.8) |
+| D44.11 | **Reporte:** `docs/resultados-v4.md`, con v3 (UAVDT, sesgada) y v4 (VisDrone, limpia) lado a lado. Después de la v4, test-dev de VisDrone queda cerrado igual que el test de UAVDT |
+
+### D44.12 · Enmienda: secuencias casi sin vehículos — 2026-12-11, con el GT convertido y antes de detectar
+
+Al convertir (D44.3) aparecieron secuencias de peatones sin vehículos, un caso que D44 no previó. Sin vehículos, HOTA no
+está definido, y con un solo track no hay asociación que medir. **Regla:** se excluye toda secuencia con **menos de 5
+tracks de vehículo en el GT convertido**. Solo usa el GT; no existen detecciones ni salidas de trackers. La siguiente
+secuencia más chica tiene 23 tracks, así que el corte no deja casos en la frontera.
+
+| Secuencia | Split | Tracks de vehículo | Escena (primer frame) |
+|---|---|---|---|
+| `uav0000086_00000_v` | val | 0 | cancha de básquet |
+| `uav0000088_00290_v` | test-dev | 0 | cancha de básquet |
+| `uav0000073_00600_v` | test-dev | 1 | calle peatonal |
+| `uav0000073_04464_v` | test-dev | 1 | calle peatonal |
+
+Quedan **6 secuencias en val y 14 en test-dev**.
+
+### D44.13 · Enmienda: revisión de `moving` hecha y correcciones al GT oficial de VisDrone — 2026-12-15, antes de detectar
+
+**Revisión (D44.5):** 737 de 908 tracks de vehículo de test-dev revisados a mano, 737 decididos (2 como indecidibles,
+que resultaron ser las personas de abajo). Decisiones en `benchmark/revision/decisiones_visdrone/`; `moving.csv`
+generado con `bench.py aplicar-revision`. La calibración que calcula es solo informativa: el criterio de D34 sigue
+congelado (D44.2).
+
+**Correcciones al GT, como D33 en UAVDT.** La revisión encontró errores de asociación en el GT oficial. Se corrigen
+antes de que existan detecciones, mirando solo frames y GT. Archivo: `benchmark/adaptadores/correcciones_visdrone.yaml`;
+las aplica `adaptadores/visdrone.py` al escribir `gt.txt` y lleva `moving.csv` a los ids nuevos con el mismo mapa.
+
+| Operación | Qué hace | Casos |
+|---|---|---|
+| `partir` | desde un frame, el track lleva un id nuevo: otro vehículo con el mismo id | `0000009` t51 (f153), `0000077` t84 (f322), `0000119` t20 (f41: los frames 1–40 son de otro objeto), `0000249_00001` t97 (f322), `0000297_02761` t113 (f373), `0000306` t99 (f334), `0000355` t25 (f322) |
+| `aislar` | una sola caja es de otro objeto y pasa a un id nuevo | `0000009` t52 (f86), t53 (f86), t54 (f87); `0000077` t57 (f725), t22 (f254); `0000120` t135 (f238), t145 (f275), t147 (f805) |
+| `unir` | dos ids son el mismo vehículo | `0000297_00000` t58 → t51 |
+| `a_ignorada` | no es un vehículo: pasa a región ignorada | `0000249_02688` t66 y t88 (personas) |
+
+`0000306` t99 se reportó en f420, pero el track tiene un hueco de f100 a f334 y en f334 la cámara ya está en otra parte
+de la calle: se parte en f334, donde reaparece. **Orden obligatorio:** primero `aplicar-revision` (ids originales),
+después el conversor. Correr el conversor otra vez no cambia nada (comprobado: `gt.txt` y `moving.csv` idénticos).
+Comprobación: en las 14 secuencias, cada caja de vehículo del GT corregido tiene su `moving` y viceversa, sin duplicados. El límite de D44.6 (la v4 se detiene si la fuga excluye más de 4) se
+mantiene en números absolutos, contado sobre las 14. Las excluidas no entran a `v4.yaml`; `adaptadores/visdrone.py` las
+filtra con `MIN_TRACKS = 5`.
+
 ## Abiertas (decidir antes de anotar / reportar)
 
 | # | Pregunta | Opciones |
