@@ -464,7 +464,53 @@ las aplica `adaptadores/visdrone.py` al escribir `gt.txt` y lleva `moving.csv` a
 `0000306` t99 se reportó en f420, pero el track tiene un hueco de f100 a f334 y en f334 la cámara ya está en otra parte
 de la calle: se parte en f334, donde reaparece. **Orden obligatorio:** primero `aplicar-revision` (ids originales),
 después el conversor. Correr el conversor otra vez no cambia nada (comprobado: `gt.txt` y `moving.csv` idénticos).
-Comprobación: en las 14 secuencias, cada caja de vehículo del GT corregido tiene su `moving` y viceversa, sin duplicados. El límite de D44.6 (la v4 se detiene si la fuga excluye más de 4) se
+Comprobación: en las 14 secuencias, cada caja de vehículo del GT corregido tiene su `moving` y viceversa, sin duplicados.
+
+### D44.14 · Resultado de la etapa del laboratorio — 2026-12-15
+
+Descarga, fuga y detecciones en el laboratorio con el prompt de `docs/guia-laboratorio-v4.md`. Frames completos (7
+secuencias y 2 846 frames en val, 17 y 6 635 en test-dev) y pesos con el sha256 esperado.
+
+- **Fuga (D44.6): ninguna.** El `dataset.yaml` del detector estaba en la ruta de su firma y tiene **17 990 imágenes**
+  (el ADR 0002 hablaba de ~1 700; el número real es este). Ningún frame de val ni de test-dev coincide: la distancia de
+  Hamming mínima es 10 (umbral 6), en val `uav0000182` y en test-dev `uav0000120` y `uav0000370`. No se excluye nada;
+  test-dev queda en 14 secuencias (D44.12). Detalle: `fuga_v4.csv` en `datos/detecciones_visdrone/`.
+- **Detecciones:** yolo8x a 640 y a 1024, conf 0.05, iou 0.7, en las 24 secuencias. Paquete
+  `det_visdrone_v4.tgz` (sha256 `9d16a0f3…5b37e`) verificado en la Mac archivo por archivo (53/53) e importado para las
+  20 secuencias de `v4.yaml`.
+
+### D44.15 · Enmienda: cámaras de UCMC en VisDrone — 2026-12-15, encontrada en el ensayo en val (D44.8)
+
+El ensayo en val falló al arrancar: `ucmc_grupo_train` busca su cámara en `runs/v1_ajuste/barrido/seleccion.csv` por
+nombre de secuencia, y ahí solo están las de UAVDT. Error de tubería, sin ningún resultado visto. Se arregla así, sin
+tocar ningún tracker:
+
+- **`ucmc_grupo_train`:** en UAVDT, `grupo_train` es una sola cámara por grupo (cenital: pitch 5°, 50 m; oblicua alta:
+  40°, 80 m; oblicua baja: 60°, 25 m; hfov 74°). Cada secuencia de VisDrone toma la de su grupo (D44.4), que es lo que
+  pedían D44.2 y D44.4. `adaptadores/visdrone.py` la escribe en `runs/v4_seleccion/seleccion.csv` y comprueba que en
+  UAVDT haya una sola cámara por grupo.
+- **`ucmc_oraculo_seq` sale de la v4.** Elige la mejor cámara de cada secuencia con su propio GT; en VisDrone haría
+  falta un barrido de cámara contra el GT de test-dev que D44 no planeó. Era solo una cota fuera del ranking (D44.9);
+  no cambia la hipótesis principal ni el ranking.
+
+### D44.16 · Ensayo en val terminado y análisis fijado — 2026-12-15, antes de correr test-dev
+
+Con D44.15, el ensayo corre completo a 640 (`runs/v4_val`) y a 1024 (`runs/v4_val_det1024`): 6 trackers × 6
+secuencias × 4 protocolos, sin errores. En ajuste el harness no calcula filas combinadas, bins ni P2 (D14), así que el
+reporte no se genera ahí; en test sí. **El análisis de la hipótesis principal queda fijado en código antes de test-dev:**
+`benchmark/analisis/v4.py` (veredicto CONFIRMA / NO CONFIRMA de D44.10, más las secundarias), ensayado en val. Los
+números de val no deciden nada (D44.1).
+
+### D44.17 · Resultado de la v4 — 2026-12-15 (Mac, runs `v4` y `v4_det1024`, corrida única de test-dev)
+
+**La hipótesis principal (D44.10) CONFIRMA:** Homo-Sort v3 contra BoT-SORT, HOTA **+1.76 [+1.10, +2.30]** (12/14) y
+AssA **+3.30 [+2.18, +4.34]** (14/14). Homo-Sort v3: HOTA 34.43, AssA 48.93, IDF1 43.37, IDSW 193 (BoT-SORT 32.67,
+45.63, 40.31, 307). Secundarias: contra UCMC por grupo el HOTA empata (+0.53 [−0.43, +1.29]) con AssA +3.75 [+2.04,
++5.59] y DetA −1.26 [−1.95, −0.64]; contra ByteTrack +7.26 [+4.94, +10.27]; contra la v2 (A4) +1.23 [+0.93, +1.62],
+14/14. A 1024: contra BoT-SORT +2.56 [+1.62, +3.72]; el detector a 1024 no mejora a ningún tracker en VisDrone (ΔHOTA
+entre −0.5 y −2.5, ningún IC excluye 0). P1: sin diferencias confirmadas entre trackers (9 videos). P2: F1 75–81, IC
+traslapados. Es la primera afirmación limpia del benchmark: **Homo-Sort v3 supera a BoT-SORT en datos que no se usaron
+para nada**. Test-dev de VisDrone queda cerrado (D44.11). Detalle: [`docs/resultados-v4.md`](../docs/resultados-v4.md). El límite de D44.6 (la v4 se detiene si la fuga excluye más de 4) se
 mantiene en números absolutos, contado sobre las 14. Las excluidas no entran a `v4.yaml`; `adaptadores/visdrone.py` las
 filtra con `MIN_TRACKS = 5`.
 
