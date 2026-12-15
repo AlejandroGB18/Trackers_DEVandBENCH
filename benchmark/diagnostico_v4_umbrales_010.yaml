@@ -1,0 +1,303 @@
+# DIAGNÓSTICO D46 (umbrales del detector), solo val, NUNCA --split test. Copia de v4.yaml; lo único que cambia
+# es config_comun.conf_high = 0.10 (v4 oficial: 0.20). Punto de la rejilla de sensibilidad (no calibrado)
+# Correr desde benchmark/: python bench.py correr|evaluar --split ajuste --manifiesto diagnostico_v4_umbrales_010.yaml --run v4_val_umbrales_010
+# Manifiesto de la v4 (D44): VisDrone2019-MOT, el primer test LIMPIO de Homo-Sort v3.
+# Derivado de v3.yaml. Cambios respecto a la v3, y solo estos:
+#   1. Datos: VisDrone2019-MOT val (split ajuste, solo comprobar la tubería) y test-dev (split test, una sola vez).
+#   2. Detecciones nuevas del laboratorio en detecciones_visdrone/ (mismos pesos y parámetros, D44.7).
+#   3. clases_distractoras: [2] (tricycle y awning-tricycle, D44.3).
+#   4. ucmc_grupo_train lee runs/v4_seleccion/seleccion.csv (la cámara de UAVDT por grupo); sin ucmc_oraculo_seq (D44.15).
+#   5. Sin las secuencias con menos de 5 tracks de vehículo (D44.12) ni las que excluya la fuga (D44.6).
+# Trackers, config_comun, umbrales, tramos de ego, moving y cámara de UCMC: iguales que la v3 (D44.2).
+#
+# Rutas relativas a `datos_raiz`; en el laboratorio se sobrescribe con la variable de entorno BENCH_DATOS.
+#   <datos_raiz>/VisDrone/{VisDrone2019-MOT-val, VisDrone2019-MOT-test-dev, gt_benchmark}
+#   <datos_raiz>/detecciones_visdrone/<detector>/{<seq>.txt, firma.json}
+datos_raiz: ../datos
+
+detectores:
+  yolo8x:                                # D44.2: el mismo detector oficial (yolo8x_best.pt a imgsz 640)
+    tipo: archivo
+    carpeta: detecciones_visdrone/yolo8x
+  yolo8x_1024:                           # D44.7: configuración secundaria, fuera del ranking
+    tipo: archivo
+    carpeta: detecciones_visdrone/yolo8x_1024
+# Las 5 clases del detector (car, truck, van, bus, freight car) entran todas: evaluación agnóstica de clase (D7).
+
+trackers:                                # ranking = una entrada por tracker (D23)
+  - homo_sort                            # D42: Homo-Sort v3 (A4 + C2 + C5)
+  - bytetrack
+  - botsort
+  - {nombre: ucmc, etiqueta: ucmc_grupo_train, seleccion: runs/v4_seleccion/seleccion.csv, version: grupo_train}   # D44.15: la cámara de UAVDT de su grupo
+  # fuera del ranking:
+  - {nombre: ucmc, etiqueta: ucmc, en_ranking: false}                       # referencia: calibración automática
+  - {nombre: propio_kf, etiqueta: propio_kf_v2, config: {gate_clase: false, match_iou_debil: 0.5, fuse_score: true, confirmar_aparte: true}, en_ranking: false}   # D43.3: la v2 (A4) otra vez
+
+config_comun:                            # los 4 con defaults (D22); umbrales del detector: CONGELADO 1 (D21, D32)
+  conf_entrada: 0.05                     # = conf_low (D21)
+  conf_high: 0.10                        # D46: Punto de la rejilla de sensibilidad (no calibrado)
+  conf_low: 0.05                         # precisión 0.78 en 0.05 ≥ 0.5 → piso de la caché
+  max_miss_sec: 1.0
+  min_hits: 4
+  parallax_filter: false                 # D39.1 / D35.7: filtro de paralaje apagado para los 4
+
+evaluacion:
+  clases_evaluadas: [1]                  # 1 = vehicle (car/truck/bus de UAVDT)
+  clases_ignoradas: [0]                  # 0 = región ignorada de UAVDT (regla de área, D8)
+  clases_distractoras: [2]                # D44.3: tricycle y awning-tricycle
+  umbral_area_ignorada: 0.5
+  bins_ego_px: [0.5, 3.0]                # solo si no hay tramos_ego (legado VIGIA)
+  tramos_ego: {cortes_px: [0.328, 1.241], etiquetas: [bajo, medio, alto]}   # CONGELADO 1 (D26, D32): P33/P67 en ajuste, px/frame a 960
+  moving: {rel_mov: 0.30, rel_est: 0.10}  # CONGELADO 2 (D34): se quedan los de D12; revision/decisiones/calibracion.csv
+  protocolos: [todos, moviles, estaticos, e2e_moviles]
+  bootstrap_n: 2000
+
+barrido:                                 # cámara de UCMC por grupo de vuelo (D17, D24); hfov fijo (D17.1, A7)
+  singt_rho_min: 0.6
+  grupos:
+    cenital:      {pitch: [0, 5, 10, 15, 20, 25], altura: [15, 30, 50, 75, 100], hfov: 74, punto: centro}
+    oblicua_baja: {pitch: [25, 30, 35, 40, 45, 50, 55, 60, 65, 70], altura: [10, 15, 20, 25, 30], hfov: 74, punto: base}
+    oblicua_alta: {pitch: [25, 30, 35, 40, 45, 50, 55, 60, 65, 70], altura: [30, 45, 60, 80, 100], hfov: 74, punto: base}
+
+# ---- secuencias: generado por adaptadores/uavdt.py, no editar a mano ----
+secuencias:
+- nombre: uav0000117_02622_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000117_02622_v
+  detector: yolo8x
+  rango: [1, 349]
+  fps: 30.0
+  split: ajuste
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000117_02622_v/gt.txt
+  gt_frames: {inicio: 1, fin: 349, paso: 1}
+- nombre: uav0000137_00458_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000137_00458_v
+  detector: yolo8x
+  rango: [1, 233]
+  fps: 30.0
+  split: ajuste
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000137_00458_v/gt.txt
+  gt_frames: {inicio: 1, fin: 233, paso: 1}
+- nombre: uav0000182_00000_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000182_00000_v
+  detector: yolo8x
+  rango: [1, 363]
+  fps: 30.0
+  split: ajuste
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000182_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 363, paso: 1}
+- nombre: uav0000268_05773_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000268_05773_v
+  detector: yolo8x
+  rango: [1, 978]
+  fps: 30.0
+  split: ajuste
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000268_05773_v/gt.txt
+  gt_frames: {inicio: 1, fin: 978, paso: 1}
+- nombre: uav0000305_00000_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000305_00000_v
+  detector: yolo8x
+  rango: [1, 184]
+  fps: 30.0
+  split: ajuste
+  toma: cenital
+  grupo: cenital
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 0}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000305_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 184, paso: 1}
+- nombre: uav0000339_00001_v
+  video: VisDrone/VisDrone2019-MOT-val/sequences/uav0000339_00001_v
+  detector: yolo8x
+  rango: [1, 275]
+  fps: 30.0
+  split: ajuste
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000339_00001_v/gt.txt
+  gt_frames: {inicio: 1, fin: 275, paso: 1}
+- nombre: uav0000009_03358_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000009_03358_v
+  detector: yolo8x
+  rango: [1, 219]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000009_03358_v/gt.txt
+  gt_frames: {inicio: 1, fin: 219, paso: 1}
+- nombre: uav0000077_00720_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000077_00720_v
+  detector: yolo8x
+  rango: [1, 780]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000077_00720_v/gt.txt
+  gt_frames: {inicio: 1, fin: 780, paso: 1}
+- nombre: uav0000119_02301_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000119_02301_v
+  detector: yolo8x
+  rango: [1, 179]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000119_02301_v/gt.txt
+  gt_frames: {inicio: 1, fin: 179, paso: 1}
+- nombre: uav0000120_04775_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000120_04775_v
+  detector: yolo8x
+  rango: [1, 1000]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000120_04775_v/gt.txt
+  gt_frames: {inicio: 1, fin: 1000, paso: 1}
+- nombre: uav0000161_00000_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000161_00000_v
+  detector: yolo8x
+  rango: [1, 308]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000161_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 308, paso: 1}
+- nombre: uav0000188_00000_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000188_00000_v
+  detector: yolo8x
+  rango: [1, 260]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000188_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 260, paso: 1}
+- nombre: uav0000201_00000_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000201_00000_v
+  detector: yolo8x
+  rango: [1, 677]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000201_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 677, paso: 1}
+- nombre: uav0000249_00001_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000249_00001_v
+  detector: yolo8x
+  rango: [1, 360]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000249_00001_v/gt.txt
+  gt_frames: {inicio: 1, fin: 360, paso: 1}
+- nombre: uav0000249_02688_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000249_02688_v
+  detector: yolo8x
+  rango: [1, 244]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000249_02688_v/gt.txt
+  gt_frames: {inicio: 1, fin: 244, paso: 1}
+- nombre: uav0000297_00000_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000297_00000_v
+  detector: yolo8x
+  rango: [1, 146]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000297_00000_v/gt.txt
+  gt_frames: {inicio: 1, fin: 146, paso: 1}
+- nombre: uav0000297_02761_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000297_02761_v
+  detector: yolo8x
+  rango: [1, 373]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000297_02761_v/gt.txt
+  gt_frames: {inicio: 1, fin: 373, paso: 1}
+- nombre: uav0000306_00230_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000306_00230_v
+  detector: yolo8x
+  rango: [1, 420]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000306_00230_v/gt.txt
+  gt_frames: {inicio: 1, fin: 420, paso: 1}
+- nombre: uav0000355_00001_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000355_00001_v
+  detector: yolo8x
+  rango: [1, 468]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_alta
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000355_00001_v/gt.txt
+  gt_frames: {inicio: 1, fin: 468, paso: 1}
+- nombre: uav0000370_00001_v
+  video: VisDrone/VisDrone2019-MOT-test-dev/sequences/uav0000370_00001_v
+  detector: yolo8x
+  rango: [1, 265]
+  fps: 30.0
+  split: test
+  toma: oblicua
+  grupo: oblicua_baja
+  ucmc: {hfov_deg: 74, pitch_respaldo_deg: 45}
+  camara_fuente: ficha
+  gt: VisDrone/gt_benchmark/uav0000370_00001_v/gt.txt
+  gt_frames: {inicio: 1, fin: 265, paso: 1}
